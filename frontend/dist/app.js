@@ -1,0 +1,1060 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const goApp = () => window.go?.main?.App;
+
+  const I18N = {
+    zh: {
+      syncing: "正在同步网络状态...",
+      syncingShort: "正在同步检测...",
+      guardLive: "实时守护中",
+      checkErr: "检测异常",
+      syncedAt: "同步于",
+      waitSync: "等待首次同步",
+      currentIp: "当前出口 IP",
+      detecting: "检测中...",
+      detectingGeo: "正在识别归属地...",
+      detectingProxy: "正在检测本机代理环境...",
+      checkFail: "检测失败",
+      checkNet: "请检查网络连接",
+      errLabel: "异常",
+      unknownLoc: "未知地区",
+      gradeGood: "健康",
+      gradeOk: "良好",
+      gradeWarn: "留意",
+      gradeBad: "高危",
+      pinIp: "固定IP",
+      pinnedIp: "已固定",
+      switchNode: "换条线路",
+      killConn: "立即断连",
+      guardSafe: "主动防御守护中",
+      aiAvail: "AI 节点可用性",
+      aiSplitOn: "AI 分流生效",
+      aiSplitSame: "统一出口",
+      unreachable: "不可达",
+      restricted: "受限",
+      usable: "可用",
+      privacyHead: "安全与泄露防线",
+      allPassed: "全部通过",
+      noticeCount: (n) => `${n} 项留意`,
+      riskCount: (n) => `${n} 项风险`,
+      dnsLeak: "DNS 泄露",
+      udpLeak: "UDP / STUN 泄露",
+      ipv6Leak: "IPv6 偷跑",
+      ipv6Off: "已关闭",
+      ipv6Leaking: "偷跑",
+      dnsbl: "DNSBL 黑名单",
+      domesticExit: "国内分流出口",
+      leakingCross: "存在跨区泄露",
+      safeText: "安全",
+      noResolver: "未探测到解析器",
+      leakPrefix: "泄露",
+      noLeak: "未泄露",
+      ipv4Only: "仅支持 IPv4",
+      listedCount: (n) => `命中 ${n} 项`,
+      cleanCount: (n) => `干净 (0/${n})`,
+      globalProxy: "走全局代理",
+      riskBannerTitle: "当前风险提示",
+      back: "‹ 返回",
+      settingsTitle: "偏好设置",
+      navGeneral: "常规",
+      navGuard: "防御",
+      navNetwork: "连接",
+      navSupport: "喝咖啡",
+      autostartTitle: "开机自动启动",
+      autostartSub: "静默常驻托盘，实时守护代理环境",
+      intervalTitle: "自动同步间隔",
+      intervalSub: "后台自动检测频率",
+      themeTitle: "外观主题",
+      themeSub: "实时切换深浅色",
+      themeSystem: "跟随系统",
+      themeLight: "浅色",
+      themeDark: "深色",
+      sec15: "15 秒",
+      sec30: "30 秒",
+      min1: "1 分钟",
+      min2: "2 分钟",
+      notifyTitle: "网络有风险时弹窗提醒",
+      notifySub: "线路变了、IP 不干净或泄露真实位置时提醒你，不影响正常上网",
+      sensTitle: "安全敏感度",
+      sensSub: "低于警戒分触发防御",
+      sensStrict: "严苛 80",
+      sensStd: "标准 65",
+      sensRelax: "宽松 50",
+      killTitle: "危险时自动断连（防 AI 封号）",
+      killSub: "代理掉回国内时立刻断开连接，防止暴露真实位置（网页会短暂断一下）",
+      autoSwitchTitle: "线路不安全时自动帮你换一条",
+      autoSwitchSub: "当前节点被拉黑或用不了 AI 时自动切线路（需使用 Clash / Mihomo）",
+      ipv6Title: "IPv6 偷跑检测",
+      ipv6Sub: "防止国内宽带公网 IPv6 绕过代理裸奔，泄露真实位置",
+      regionsTitle: "只允许指定安全地区",
+      regionsSub: "飘出所选地区时提醒",
+      regAny: "不限",
+      regUS: "美国",
+      regJP: "日本",
+      regSG: "新加坡",
+      regTW: "台湾",
+      regGB: "英国",
+      regDE: "德国",
+      regNL: "荷兰",
+      aiSplitTitle: "AI 分流一致性检查",
+      aiSplitSub: "Claude / ChatGPT / Grok 走了不同线路时提醒你",
+      backupNodeTitle: "优先切换的备用线路名（选填）",
+      backupNodePh: "填你最稳的节点名，不填就自动换下一条",
+      clashApiTitle: "Clash / Mihomo 控制地址（可选）",
+      clashSecretTitle: "Clash 控制密钥 Secret（可选）",
+      clashSecretPh: "未设置密钥可留空",
+      backendUrlTitle: "LumaIP 后端地址",
+      saveParams: "保存参数配置",
+      coffeeTitle: "请小明喝咖啡",
+      openWeb: "查看官网",
+      toastCopied: "出口 IP 已复制",
+      toastMaskOn: "已隐藏 IP",
+      toastMaskOff: "已显示完整 IP",
+      toastSaved: "参数配置已保存",
+      toastSaveErr: "保存失败",
+      toastSwitching: "正在帮你切换线路...",
+      toastSwitched: (n) => `已切换到 ${n}`,
+      toastKilled: "已断开当前所有代理连接",
+      toastPinned: (ip) => `已记住当前 IP: ${ip}`,
+      toastUnpinned: "已取消固定 IP",
+      toastLang: "已切换为中文",
+      tipMask: "隐藏 / 显示 IP",
+      tipSync: "立即同步",
+      tipSettings: "偏好设置",
+      tipMin: "最小化",
+      tipClose: "隐藏到托盘",
+      tipCopyIp: "点击复制 IP",
+      tipLock: "记住当前好用的 IP，一旦线路偷偷变了立刻提醒你",
+      tipSwitch: "通过 Clash 自动切到另一条安全线路",
+      tipKill: "马上断开当前所有代理连接，防止暴露真实位置",
+      tipLang: "Switch to English",
+    },
+    en: {
+      syncing: "Syncing network status...",
+      syncingShort: "Syncing...",
+      guardLive: "Live Guard",
+      checkErr: "Check Error",
+      syncedAt: "Synced",
+      waitSync: "Waiting for sync",
+      currentIp: "Current Exit IP",
+      detecting: "Detecting...",
+      detectingGeo: "Resolving location...",
+      detectingProxy: "Detecting local proxy...",
+      checkFail: "Check Failed",
+      checkNet: "Please check your network",
+      errLabel: "Error",
+      unknownLoc: "Unknown Location",
+      gradeGood: "Healthy",
+      gradeOk: "Good",
+      gradeWarn: "Caution",
+      gradeBad: "Risk",
+      pinIp: "Pin IP",
+      pinnedIp: "Pinned",
+      switchNode: "Switch",
+      killConn: "Kill",
+      guardSafe: "Active Defense Ready",
+      aiAvail: "AI Availability",
+      aiSplitOn: "Split Routing",
+      aiSplitSame: "Single Exit",
+      unreachable: "Offline",
+      restricted: "Blocked",
+      usable: "Ready",
+      privacyHead: "Privacy & Leaks",
+      allPassed: "All Passed",
+      noticeCount: (n) => `${n} Notice${n > 1 ? "s" : ""}`,
+      riskCount: (n) => `${n} Risk${n > 1 ? "s" : ""}`,
+      dnsLeak: "DNS Leak",
+      udpLeak: "UDP / STUN Leak",
+      ipv6Leak: "IPv6 Leak",
+      ipv6Off: "Disabled",
+      ipv6Leaking: "Leaking",
+      dnsbl: "DNSBL Blacklist",
+      domesticExit: "Domestic Exit",
+      leakingCross: "Cross-Region Leak",
+      safeText: "Safe",
+      noResolver: "No Resolver",
+      leakPrefix: "Leak",
+      noLeak: "No Leak",
+      ipv4Only: "IPv4 Only",
+      listedCount: (n) => `${n} Listed`,
+      cleanCount: (n) => `Clean (0/${n})`,
+      globalProxy: "Global Proxy",
+      riskBannerTitle: "Active Alerts",
+      back: "‹ Back",
+      settingsTitle: "Preferences",
+      navGeneral: "General",
+      navGuard: "Guard",
+      navNetwork: "Proxy",
+      navSupport: "Coffee",
+      autostartTitle: "Launch at Startup",
+      autostartSub: "Stay silently in tray to guard your proxy",
+      intervalTitle: "Sync Interval",
+      intervalSub: "Background auto-check frequency",
+      themeTitle: "Appearance",
+      themeSub: "Switch Light / Dark mode",
+      themeSystem: "System",
+      themeLight: "Light",
+      themeDark: "Dark",
+      sec15: "15s",
+      sec30: "30s",
+      min1: "1m",
+      min2: "2m",
+      notifyTitle: "Alert on Risk or IP Change",
+      notifySub: "Notify when IP drifts, leaks, or hits blacklist (no disruption)",
+      sensTitle: "Defense Sensitivity",
+      sensSub: "Alert below score threshold",
+      sensStrict: "Strict 80",
+      sensStd: "Std 65",
+      sensRelax: "Relax 50",
+      killTitle: "Auto Kill-Switch on Critical Risk",
+      killSub: "Drop Clash connections if proxy falls back to CN (brief reconnect)",
+      autoSwitchTitle: "Auto-Switch Node on Dirty IP",
+      autoSwitchSub: "Switch to backup node if blacklisted or AI blocked (Clash/Mihomo)",
+      ipv6Title: "IPv6 Leak Detection",
+      ipv6Sub: "Detect local ISP IPv6 bypassing IPv4 proxy and exposing location",
+      regionsTitle: "Allowed Safe Regions",
+      regionsSub: "Alert if exit leaves selected regions",
+      regAny: "Any",
+      regUS: "US",
+      regJP: "JP",
+      regSG: "SG",
+      regTW: "TW",
+      regGB: "UK",
+      regDE: "DE",
+      regNL: "NL",
+      aiSplitTitle: "AI Split-Routing Consistency",
+      aiSplitSub: "Alert if Claude / ChatGPT / Grok use different exit IPs",
+      backupNodeTitle: "Preferred Backup Node (Optional)",
+      backupNodePh: "Node name (leave blank to pick next)",
+      clashApiTitle: "Clash / Mihomo Controller URL",
+      clashSecretTitle: "Clash Secret (Optional)",
+      clashSecretPh: "Leave blank if no secret",
+      backendUrlTitle: "LumaIP Backend URL",
+      saveParams: "Save Parameters",
+      coffeeTitle: "Buy Xiaoming a Coffee",
+      openWeb: "Website",
+      toastCopied: "Exit IP copied",
+      toastMaskOn: "IP hidden",
+      toastMaskOff: "IP visible",
+      toastSaved: "Parameters saved",
+      toastSaveErr: "Save failed",
+      toastSwitching: "Switching node...",
+      toastSwitched: (n) => `Switched to ${n}`,
+      toastKilled: "Active connections closed",
+      toastPinned: (ip) => `Pinned IP: ${ip}`,
+      toastUnpinned: "IP unpinned",
+      toastLang: "Switched to English",
+      tipMask: "Hide / Show IP",
+      tipSync: "Sync Now",
+      tipSettings: "Preferences",
+      tipMin: "Minimize",
+      tipClose: "Hide to Tray",
+      tipCopyIp: "Click to copy IP",
+      tipLock: "Pin current IP and alert immediately if it drifts",
+      tipSwitch: "Switch to a backup node via Clash/Mihomo",
+      tipKill: "Close all active Clash connections immediately",
+      tipLang: "切换到中文",
+    },
+  };
+
+  let settings = {
+    backend_url: "https://ip.workstudioai.top",
+    interval_seconds: 30,
+    auto_start: false,
+    notify_on_risk: true,
+    mask_ip: false,
+    theme: "system",
+    language: "zh",
+    clash_api: "http://127.0.0.1:9090",
+    clash_secret: "",
+    trusted_ip: "",
+    auto_kill_switch: false,
+    auto_switch_node: false,
+    backup_node: "",
+    min_health_score: 65,
+    check_ipv6_leak: true,
+    allowed_regions: [],
+    check_ai_split: false,
+  };
+  let lastReport = null;
+  let lastGuard = null;
+
+  const t = () => I18N[settings.language === "en" ? "en" : "zh"];
+
+  function applyLanguage() {
+    const d = t();
+    const isEn = settings.language === "en";
+    if ($("lang-trig-cc")) $("lang-trig-cc").textContent = isEn ? "US" : "CN";
+    if ($("lang-trig-lbl")) $("lang-trig-lbl").textContent = isEn ? "EN" : "ZH";
+    document.querySelectorAll("#lang-dd-menu .lang-dd-opt").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === (isEn ? "en" : "zh"));
+    });
+
+    const setText = (sel, val) => {
+      const el = typeof sel === "string" && sel.startsWith("#") ? $(sel.slice(1)) : document.querySelector(sel);
+      if (el) el.textContent = val;
+    };
+    const setTip = (id, val) => {
+      const el = $(id);
+      if (el) el.dataset.tip = val;
+    };
+
+    setTip("btn-mask", d.tipMask);
+    setTip("btn-sync", d.tipSync);
+    setTip("btn-settings", d.tipSettings);
+    setTip("btn-min", d.tipMin);
+    setTip("btn-close", d.tipClose);
+    setTip("ip-value", d.tipCopyIp);
+    setTip("btn-lock-ip", d.tipLock);
+    setTip("btn-switch-node", d.tipSwitch);
+    setTip("btn-kill-conn", d.tipKill);
+
+    setText(".hero-left .label-xs", d.currentIp);
+    setText("#btn-switch-node", d.switchNode);
+    setText("#btn-kill-conn", d.killConn);
+    setText("#btn-open-web", d.openWeb);
+    setText("#btn-back", d.back);
+    setText(".settings-title", d.settingsTitle);
+    setText("#snav-lbl-general", d.navGeneral);
+    setText("#snav-lbl-guard", d.navGuard);
+    setText("#snav-lbl-network", d.navNetwork);
+    setText("#snav-lbl-support", d.navSupport);
+    setText("#btn-save-settings", d.saveParams);
+    setText(".coffee-title", d.coffeeTitle);
+    setText("#risk-card .label-xs", d.riskBannerTitle);
+
+    setText("#head-ai-title", d.aiAvail);
+    setText("#head-privacy-title", d.privacyHead);
+
+    const privTitles = document.querySelectorAll("#privacy-card .row-title");
+    if (privTitles[0]) privTitles[0].textContent = d.dnsLeak;
+    if (privTitles[1]) privTitles[1].textContent = d.udpLeak;
+    if (privTitles[2]) privTitles[2].textContent = d.ipv6Leak;
+    if (privTitles[3]) privTitles[3].textContent = d.dnsbl;
+    if (privTitles[4]) privTitles[4].textContent = d.domesticExit;
+
+    // Settings view texts
+    const genCard = document.querySelector("#spane-general .list-card");
+    if (genCard) {
+      const rows = genCard.querySelectorAll(".list-row");
+      if (rows[0]) { rows[0].querySelector(".row-title").textContent = d.autostartTitle; rows[0].querySelector(".row-sub").textContent = d.autostartSub; }
+      if (rows[1]) { rows[1].querySelector(".row-title").textContent = d.intervalTitle; rows[1].querySelector(".row-sub").textContent = d.intervalSub; }
+      if (rows[2]) { rows[2].querySelector(".row-title").textContent = d.themeTitle; rows[2].querySelector(".row-sub").textContent = d.themeSub; }
+    }
+    setText("#lbl-notify-title", d.notifyTitle);
+    setText("#lbl-notify-sub", d.notifySub);
+    setText("#lbl-sens-title", d.sensTitle);
+    setText("#lbl-sens-sub", d.sensSub);
+    setText("#lbl-kill-title", d.killTitle);
+    setText("#lbl-kill-sub", d.killSub);
+    setText("#lbl-autoswitch-title", d.autoSwitchTitle);
+    setText("#lbl-autoswitch-sub", d.autoSwitchSub);
+    setText("#lbl-ipv6-title", d.ipv6Title);
+    setText("#lbl-ipv6-sub", d.ipv6Sub);
+    setText("#lbl-regions-title", d.regionsTitle);
+    setText("#lbl-regions-sub", d.regionsSub);
+    setText("#lbl-aisplit-title", d.aiSplitTitle);
+    setText("#lbl-aisplit-sub", d.aiSplitSub);
+
+    const sensBtns = document.querySelectorAll("#seg-sensitivity .seg-btn");
+    const sensLabels = [d.sensStrict, d.sensStd, d.sensRelax];
+    sensBtns.forEach((b, i) => { if (sensLabels[i]) b.textContent = sensLabels[i]; });
+
+    const regMap = { "": d.regAny, US: d.regUS, JP: d.regJP, SG: d.regSG, TW: d.regTW, GB: d.regGB, DE: d.regDE, NL: d.regNL };
+    document.querySelectorAll("#region-chips .rchip").forEach((b) => {
+      if (regMap[b.dataset.cc] !== undefined) b.textContent = regMap[b.dataset.cc];
+    });
+
+    const netCard = document.querySelector("#spane-network .list-card");
+    if (netCard) {
+      const rows = netCard.querySelectorAll(".list-row");
+      if (rows[0]) rows[0].querySelector(".row-title").textContent = d.backupNodeTitle;
+      if (rows[1]) rows[1].querySelector(".row-title").textContent = d.clashApiTitle;
+      if (rows[2]) rows[2].querySelector(".row-title").textContent = d.clashSecretTitle;
+      if (rows[3]) rows[3].querySelector(".row-title").textContent = d.backendUrlTitle;
+    }
+
+    if ($("set-backup-node")) $("set-backup-node").placeholder = d.backupNodePh;
+    if ($("set-clash-secret")) $("set-clash-secret").placeholder = d.clashSecretPh;
+
+    const intBtns = document.querySelectorAll("#seg-interval .seg-btn");
+    const intLabels = [d.sec15, d.sec30, d.min1, d.min2];
+    intBtns.forEach((b, i) => { if (intLabels[i]) b.textContent = intLabels[i]; });
+
+    const thBtns = document.querySelectorAll("#seg-theme .seg-btn");
+    const thLabels = [d.themeSystem, d.themeLight, d.themeDark];
+    thBtns.forEach((b, i) => { if (thLabels[i]) b.textContent = thLabels[i]; });
+
+    if (lastReport) renderReport(lastReport);
+    if (lastGuard) renderGuardStatus(lastGuard);
+    requestAnimationFrame(() => {
+      updateSegThumb("seg-interval", true);
+      updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-sensitivity", true);
+    });
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function maskIp(ip) {
+    if (!settings.mask_ip || !ip) return ip || "--";
+    if (ip.includes(":")) {
+      const p = ip.split(":");
+      return p.slice(0, 2).join(":") + ":****";
+    }
+    const p = ip.split(".");
+    return p.length === 4 ? `${p[0]}.${p[1]}.*.*` : ip;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme || "system");
+  }
+
+  function setSpinning(on) {
+    const btn = $("btn-sync");
+    const sub = $("sync-status");
+    if (btn) btn.classList.toggle("is-spinning", Boolean(on));
+    if (sub && on) sub.textContent = t().syncingShort;
+  }
+
+  function setPill(id, text, cls) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = `pill ${cls}`;
+  }
+
+  function renderAiTile(key, info) {
+    const d = t();
+    const dot = $(`dot-${key}`);
+    const meta = $(`meta-${key}`);
+    if (!dot || !meta) return;
+    if (!info) {
+      dot.className = "dot is-idle";
+      meta.textContent = "--";
+      return;
+    }
+    if (info.reachable === false) {
+      dot.className = "dot is-bad";
+      meta.textContent = d.unreachable;
+    } else if (info.region_supported === false) {
+      dot.className = "dot is-warn";
+      meta.textContent = `${info.country_code || ""} ${d.restricted}`.trim();
+    } else {
+      dot.className = "dot is-good";
+      meta.textContent = info.latency_ms ? `${info.latency_ms} ms` : d.usable;
+    }
+  }
+
+  function formatDuration(ms) {
+    const n = Number(ms || 0);
+    if (n >= 1000) return `${(n / 1000).toFixed(1)}s`;
+    return `${n}ms`;
+  }
+
+  function renderFlagSvg(cc) {
+    const code = (cc || "").toUpperCase();
+    const wrap = (inner) => `<svg class="flag-svg" viewBox="0 0 24 16" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    switch (code) {
+      case "US":
+        return wrap(`<rect width="24" height="16" fill="#fff"/><path d="M0 0h24v1.23H0zm0 2.46h24v1.23H0zm0 2.46h24v1.23H0zm0 2.46h24v1.23H0zm0 2.46h24v1.23H0zm0 2.46h24v1.23H0zm0 2.47h24V16H0z" fill="#b22234"/><rect width="10.5" height="8.6" fill="#3c3b6e"/><g fill="#fff"><circle cx="2" cy="2" r=".6"/><circle cx="4.5" cy="2" r=".6"/><circle cx="7" cy="2" r=".6"/><circle cx="9" cy="2" r=".6"/><circle cx="3.2" cy="4.3" r=".6"/><circle cx="5.8" cy="4.3" r=".6"/><circle cx="8.2" cy="4.3" r=".6"/><circle cx="2" cy="6.6" r=".6"/><circle cx="4.5" cy="6.6" r=".6"/><circle cx="7" cy="6.6" r=".6"/><circle cx="9" cy="6.6" r=".6"/></g>`);
+      case "CN":
+        return wrap(`<rect width="24" height="16" fill="#de2910"/><polygon points="4.5,2.2 5.1,4 7,4 5.5,5.1 6.1,6.9 4.5,5.8 2.9,6.9 3.5,5.1 2,4 3.9,4" fill="#ffde00"/><circle cx="8.6" cy="2.5" r=".55" fill="#ffde00"/><circle cx="9.6" cy="4.1" r=".55" fill="#ffde00"/><circle cx="9.6" cy="6" r=".55" fill="#ffde00"/><circle cx="8.4" cy="7.4" r=".55" fill="#ffde00"/>`);
+      case "HK":
+        return wrap(`<rect width="24" height="16" fill="#de2910"/><circle cx="12" cy="8" r="3.6" fill="#fff" opacity=".92"/><circle cx="12" cy="8" r="1.4" fill="#de2910"/>`);
+      case "TW":
+        return wrap(`<rect width="24" height="16" fill="#fe0000"/><rect width="12" height="8.5" fill="#000095"/><circle cx="6" cy="4.25" r="2.2" fill="#fff"/>`);
+      case "JP":
+        return wrap(`<rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.5" fill="#bc002d"/>`);
+      case "KR":
+        return wrap(`<rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="3.8" fill="#cd2e3a"/><path d="M8.2 8a3.8 3.8 0 0 0 7.6 0 1.9 1.9 0 0 1-3.8 0 1.9 1.9 0 0 0-3.8 0z" fill="#0047a0"/>`);
+      case "SG":
+        return wrap(`<rect width="24" height="8" fill="#ef3340"/><rect y="8" width="24" height="8" fill="#fff"/><circle cx="5.4" cy="4" r="2.4" fill="#fff"/><circle cx="6.2" cy="4" r="2" fill="#ef3340"/><circle cx="8.2" cy="3.2" r=".5" fill="#fff"/><circle cx="8.2" cy="4.8" r=".5" fill="#fff"/><circle cx="9.5" cy="4" r=".5" fill="#fff"/>`);
+      case "GB":
+      case "UK":
+        return wrap(`<rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="2.8"/><path d="M0 0l24 16M24 0L0 16" stroke="#c8102e" stroke-width="1.3"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="4.2"/><path d="M12 0v16M0 8h24" stroke="#c8102e" stroke-width="2.4"/>`);
+      case "DE":
+        return wrap(`<rect width="24" height="5.33" fill="#000"/><rect y="5.33" width="24" height="5.34" fill="#dd0000"/><rect y="10.67" width="24" height="5.33" fill="#ffce00"/>`);
+      case "FR":
+        return wrap(`<rect width="8" height="16" fill="#0055a4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ef4135"/>`);
+      case "NL":
+        return wrap(`<rect width="24" height="5.33" fill="#ae1c28"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.67" width="24" height="5.33" fill="#21468b"/>`);
+      case "CA":
+        return wrap(`<rect width="6" height="16" fill="#ff0000"/><rect x="6" width="12" height="16" fill="#fff"/><rect x="18" width="6" height="16" fill="#ff0000"/><polygon points="12,3.6 13,6.6 15.6,6.2 13.8,8.3 14.8,10.5 12.4,9.8 12.4,12.4 11.6,12.4 11.6,9.8 9.2,10.5 10.2,8.3 8.4,6.2 11,6.6" fill="#ff0000"/>`);
+      case "AU":
+        return wrap(`<rect width="24" height="16" fill="#00008b"/><rect width="11" height="7" fill="#012169"/><path d="M5.5 0v7M0 3.5h11" stroke="#fff" stroke-width="2"/><path d="M5.5 0v7M0 3.5h11" stroke="#c8102e" stroke-width="1"/><circle cx="17.5" cy="4.5" r=".9" fill="#fff"/><circle cx="19.8" cy="7.5" r=".8" fill="#fff"/><circle cx="16.5" cy="9" r=".8" fill="#fff"/><circle cx="18" cy="12" r="1" fill="#fff"/><circle cx="6" cy="11.5" r="1.4" fill="#fff"/>`);
+      case "RU":
+        return wrap(`<rect width="24" height="5.33" fill="#fff"/><rect y="5.33" width="24" height="5.34" fill="#0039a6"/><rect y="10.67" width="24" height="5.33" fill="#d52b1e"/>`);
+      case "IT":
+        return wrap(`<rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ce2b37"/>`);
+      case "SE":
+        return wrap(`<rect width="24" height="16" fill="#006aa7"/><rect x="7" width="3" height="16" fill="#fecc00"/><rect y="6.5" width="24" height="3" fill="#fecc00"/>`);
+      case "CH":
+        return wrap(`<rect width="24" height="16" fill="#d52b1e"/><rect x="10.2" y="3.5" width="3.6" height="9" fill="#fff"/><rect x="7.5" y="6.2" width="9" height="3.6" fill="#fff"/>`);
+      case "IN":
+        return wrap(`<rect width="24" height="5.33" fill="#ff9933"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.67" width="24" height="5.33" fill="#138808"/><circle cx="12" cy="8" r="1.8" fill="none" stroke="#000080" stroke-width=".9"/>`);
+      case "BR":
+        return wrap(`<rect width="24" height="16" fill="#009c3b"/><polygon points="12,2 21,8 12,14 3,8" fill="#ffdf00"/><circle cx="12" cy="8" r="3" fill="#002776"/>`);
+      case "TR":
+        return wrap(`<rect width="24" height="16" fill="#e30a17"/><circle cx="10" cy="8" r="3.8" fill="#fff"/><circle cx="11.2" cy="8" r="3" fill="#e30a17"/><polygon points="15,6.4 15.5,7.8 17,7.8 15.8,8.7 16.2,10 15,9.2 13.8,10 14.2,8.7 13,7.8 14.5,7.8" fill="#fff"/>`);
+      case "VN":
+        return wrap(`<rect width="24" height="16" fill="#da251d"/><polygon points="12,3.4 13.1,6.8 16.7,6.8 13.8,8.9 14.9,12.3 12,10.2 9.1,12.3 10.2,8.9 7.3,6.8 10.9,6.8" fill="#ffff00"/>`);
+      default:
+        return code
+          ? wrap(`<rect width="24" height="16" rx="2" fill="#334155"/><text x="12" y="11.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#f8fafc" font-family="system-ui,sans-serif">${code.slice(0, 2)}</text>`)
+          : "";
+    }
+  }
+
+  function renderReport(r) {
+    if (!r) return;
+    lastReport = r;
+    const d = t();
+
+    const sub = $("sync-status");
+    const footer = $("footer-time");
+    if (r.synced_at) {
+      if (sub) sub.textContent = r.ok ? `${d.guardLive} · ${formatDuration(r.duration_ms)}` : `${d.checkErr} · ${formatDuration(r.duration_ms)}`;
+      if (footer) footer.textContent = `${d.syncedAt} ${r.synced_at}`;
+    }
+
+    if (r.proxy?.label) {
+      $("proxy-label").textContent = r.proxy.label;
+    }
+
+    if (!r.ok) {
+      $("ip-value").textContent = d.checkFail;
+      if ($("geo-flag")) $("geo-flag").innerHTML = "";
+      if ($("geo-loc-text")) $("geo-loc-text").textContent = r.error || d.checkNet;
+      if ($("geo-asn-chip")) $("geo-asn-chip").classList.add("hidden");
+      const orb = $("score-orb");
+      if (orb) orb.className = "score-orb is-bad";
+      if ($("orb-num")) $("orb-num").textContent = "!";
+      if ($("orb-label")) $("orb-label").textContent = d.errLabel;
+      if ($("orb-ring")) $("orb-ring").setAttribute("stroke-dashoffset", "144.51");
+      return;
+    }
+
+    $("ip-value").textContent = maskIp(r.exit_ip);
+    const g = r.geo || {};
+    const loc = [g.country, g.region, g.city].filter(Boolean).join(" · ") || g.country_code || d.unknownLoc;
+    if ($("geo-flag")) $("geo-flag").innerHTML = renderFlagSvg(g.country_code);
+    if ($("geo-loc-text")) $("geo-loc-text").textContent = loc;
+    const asnText = [g.asn, g.isp].filter((x) => x && x !== "-" && x !== "AS-").join(" · ");
+    const asnEl = $("geo-asn-chip");
+    if (asnEl) {
+      if (asnText) {
+        asnEl.textContent = asnText;
+        asnEl.classList.remove("hidden");
+      } else {
+        asnEl.classList.add("hidden");
+      }
+    }
+
+    const score = Math.max(0, Math.min(100, Number(r.health_score ?? 0)));
+    const orb = $("score-orb");
+    const ring = $("orb-ring");
+    let cls = "is-good";
+    let label = d.gradeGood;
+    if (score < 40) {
+      cls = "is-bad"; label = d.gradeBad;
+    } else if (score < 65) {
+      cls = "is-warn"; label = d.gradeWarn;
+    } else if (score < 85) {
+      cls = "is-ok"; label = d.gradeOk;
+    }
+    if (orb) orb.className = `score-orb ${cls}`;
+    if ($("orb-num")) $("orb-num").textContent = String(score);
+    if ($("orb-label")) $("orb-label").textContent = label;
+    if (ring) {
+      const circ = 144.51;
+      ring.setAttribute("stroke-dashoffset", String((circ * (1 - score / 100)).toFixed(2)));
+    }
+
+    // AI Tiles (5 Providers)
+    const pf = r.platforms || {};
+    renderAiTile("claude", pf.claude);
+    renderAiTile("chatgpt", pf.chatgpt);
+    renderAiTile("gemini", pf.gemini);
+    renderAiTile("grok", pf.grok);
+    renderAiTile("openrouter", pf.openrouter);
+
+    const claudeIp = pf.claude?.exit_ip;
+    const gptIp = pf.chatgpt?.exit_ip;
+    $("ai-split-meta").textContent = claudeIp && gptIp && claudeIp !== gptIp ? d.aiSplitOn : d.aiSplitSame;
+
+    // Leaks & Security
+    const leaks = r.leaks || {};
+    if (leaks.dns) {
+      setPill("val-dns", d.leakingCross, "is-bad");
+    } else if ((leaks.dns_resolvers || []).length > 0) {
+      setPill("val-dns", `${d.safeText} (${leaks.dns_resolvers[0].country_code || "OK"})`, "is-good");
+    } else {
+      setPill("val-dns", d.noResolver, "is-idle");
+    }
+
+    if (leaks.webrtc) {
+      setPill("val-udp", `${d.leakPrefix} ${(leaks.webrtc_leaked_ips || [])[0] || ""}`.trim(), "is-bad");
+    } else {
+      setPill("val-udp", d.noLeak, "is-good");
+    }
+
+    if (settings.check_ipv6_leak === false) {
+      setPill("val-ipv6", d.ipv6Off, "is-idle");
+    } else if (r.ipv6_leaking) {
+      setPill("val-ipv6", `${d.ipv6Leaking} ${maskIp(r.ipv6_leak_ip)}`.trim(), "is-bad");
+    } else {
+      setPill("val-ipv6", d.noLeak, "is-good");
+    }
+
+    const dnsbl = r.dnsbl || {};
+    if (!dnsbl.supported) {
+      setPill("val-dnsbl", d.ipv4Only, "is-idle");
+    } else if (dnsbl.listed_count > 0) {
+      setPill("val-dnsbl", d.listedCount(dnsbl.listed_count), "is-bad");
+    } else {
+      setPill("val-dnsbl", d.cleanCount(dnsbl.checked_count || 6), "is-good");
+    }
+
+    $("val-domestic").textContent = r.domestic_ip ? maskIp(r.domestic_ip) : d.globalProxy;
+
+    // Risks
+    const risks = r.risks || [];
+    const riskMeta = $("risk-count-meta");
+    if (riskMeta) {
+      if (!risks.length) {
+        riskMeta.textContent = d.allPassed;
+        riskMeta.className = "section-meta is-good";
+      } else if (r.safe) {
+        riskMeta.textContent = d.noticeCount(risks.length);
+        riskMeta.className = "section-meta is-warn";
+      } else {
+        riskMeta.textContent = d.riskCount(risks.length);
+        riskMeta.className = "section-meta is-bad";
+      }
+    }
+    const riskCard = $("risk-card");
+    const riskList = $("risk-list");
+    if (risks.length) {
+      riskCard.classList.remove("hidden");
+      riskList.innerHTML = risks.map((x) => `<li>• ${x.message || x.code}</li>`).join("");
+    } else {
+      riskCard.classList.add("hidden");
+      riskList.innerHTML = "";
+    }
+  }
+
+  function updateSegThumb(containerId, instant = false) {
+    const el = $(containerId);
+    if (!el) return;
+    const thumb = el.querySelector(".seg-thumb");
+    const active = el.querySelector(".seg-btn.active");
+    if (!thumb || !active) return;
+    if (instant) thumb.style.transition = "none";
+    thumb.style.width = `${active.offsetWidth}px`;
+    thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    if (instant) {
+      void thumb.offsetWidth;
+      thumb.style.transition = "";
+    }
+  }
+
+  function setSegValue(containerId, val, instant = false) {
+    const el = $(containerId);
+    if (!el) return;
+    el.dataset.value = String(val);
+    el.querySelectorAll(".seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.val === String(val));
+    });
+    updateSegThumb(containerId, instant);
+  }
+
+  function renderGuardStatus(g) {
+    if (!g) return;
+    lastGuard = g;
+    const d = t();
+    const bar = $("guard-bar");
+    const headline = $("guard-headline");
+    const logEl = $("guard-action-log");
+    const lockBtn = $("btn-lock-ip");
+    const lockLbl = $("lock-ip-label");
+    const switchBtn = $("btn-switch-node");
+    const killBtn = $("btn-kill-conn");
+
+    if (lockBtn) {
+      const locked = Boolean(settings.trusted_ip);
+      if (lockLbl) lockLbl.textContent = locked ? d.pinnedIp : d.pinIp;
+      lockBtn.classList.toggle("is-locked", locked);
+    }
+
+    const acts = g.actions_taken || [];
+    const showAlert = g.level === "warn" || g.level === "critical" || acts.length > 0;
+    if (bar) {
+      bar.className = `card guard-bar is-${g.level || "safe"}${showAlert ? "" : " hidden"}`;
+    }
+    if (headline) headline.textContent = g.headline || d.guardSafe;
+
+    const showClashBtns = Boolean(g.clash_ready);
+    if (switchBtn) switchBtn.classList.toggle("hidden", !showClashBtns);
+    if (killBtn) killBtn.classList.toggle("hidden", !showClashBtns);
+
+    if (logEl) {
+      if (acts.length) {
+        logEl.textContent = acts.join(" · ");
+        logEl.classList.remove("hidden");
+      } else {
+        logEl.classList.add("hidden");
+      }
+    }
+  }
+
+  function updateSettingsNavIndicator(instant = false) {
+    const nav = $("settings-nav");
+    const ind = $("snav-indicator");
+    const active = nav?.querySelector(".snav-btn.active");
+    if (!nav || !ind || !active) return;
+    if (instant) ind.style.transition = "none";
+    ind.style.height = `${active.offsetHeight}px`;
+    ind.style.transform = `translateY(${active.offsetTop}px)`;
+    if (instant) {
+      void ind.offsetHeight;
+      ind.style.transition = "";
+    }
+  }
+
+  function switchSettingsPane(paneKey, instant = false) {
+    document.querySelectorAll("#settings-nav .snav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.spane === paneKey);
+    });
+    document.querySelectorAll("#settings-view .spane").forEach((p) => {
+      p.classList.toggle("active", p.id === `spane-${paneKey}`);
+    });
+    updateSettingsNavIndicator(instant);
+    if (paneKey === "general") {
+      requestAnimationFrame(() => {
+        updateSegThumb("seg-interval", true);
+        updateSegThumb("seg-theme", true);
+      });
+    } else if (paneKey === "guard") {
+      requestAnimationFrame(() => {
+        updateSegThumb("seg-sensitivity", true);
+      });
+    }
+  }
+
+  function renderRegionChips() {
+    const list = Array.isArray(settings.allowed_regions) ? settings.allowed_regions : [];
+    const set = new Set(list.map((x) => String(x).toUpperCase()));
+    document.querySelectorAll("#region-chips .rchip").forEach((b) => {
+      const cc = b.dataset.cc || "";
+      if (cc === "") {
+        b.classList.toggle("active", set.size === 0);
+      } else {
+        b.classList.toggle("active", set.has(cc));
+      }
+    });
+  }
+
+  function fillSettingsForm() {
+    $("set-autostart").checked = Boolean(settings.auto_start);
+    $("set-notify").checked = settings.notify_on_risk !== false;
+    $("set-autokill").checked = Boolean(settings.auto_kill_switch);
+    $("set-autoswitch").checked = Boolean(settings.auto_switch_node);
+    if ($("set-ipv6leak")) $("set-ipv6leak").checked = settings.check_ipv6_leak !== false;
+    if ($("set-aisplit")) $("set-aisplit").checked = Boolean(settings.check_ai_split);
+    $("set-backup-node").value = settings.backup_node || "";
+    setSegValue("seg-interval", settings.interval_seconds || 30, true);
+    setSegValue("seg-theme", settings.theme || "system", true);
+    setSegValue("seg-sensitivity", settings.min_health_score || 65, true);
+    renderRegionChips();
+    $("set-clash-api").value = settings.clash_api || "";
+    $("set-clash-secret").value = settings.clash_secret || "";
+    $("set-backend-url").value = settings.backend_url || "https://ip.workstudioai.top";
+    requestAnimationFrame(() => {
+      updateSettingsNavIndicator(true);
+      updateSegThumb("seg-interval", true);
+      updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-sensitivity", true);
+    });
+  }
+
+  function syncMaskIcon() {
+    const btn = $("btn-mask");
+    if (!btn) return;
+    btn.classList.toggle("is-active", Boolean(settings.mask_ip));
+    btn.querySelector(".ic-eye-open")?.classList.toggle("hidden", Boolean(settings.mask_ip));
+    btn.querySelector(".ic-eye-off")?.classList.toggle("hidden", !settings.mask_ip);
+  }
+
+  async function autoSaveSettings(patch, toastText) {
+    const next = { ...settings, ...patch };
+    try {
+      const saved = await goApp()?.SaveSettings(next);
+      settings = saved || next;
+      if (toastText) showToast(toastText);
+    } catch (_) {
+      showToast(t().toastSaveErr);
+    }
+  }
+
+  function bindUI() {
+    const langDd = $("lang-dd");
+    $("btn-lang")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      langDd?.classList.toggle("open");
+    });
+    $("lang-dd-menu")?.addEventListener("click", async (e) => {
+      const opt = e.target.closest("[data-lang]");
+      if (!opt) return;
+      langDd?.classList.remove("open");
+      const nextLang = opt.dataset.lang;
+      if (nextLang !== settings.language) {
+        settings.language = nextLang;
+        applyLanguage();
+        await autoSaveSettings({ language: nextLang }, t().toastLang);
+      }
+    });
+    document.addEventListener("click", () => langDd?.classList.remove("open"));
+
+    $("seg-interval")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      const val = parseInt(btn.dataset.val, 10) || 30;
+      setSegValue("seg-interval", val);
+      autoSaveSettings({ interval_seconds: val }, btn.textContent);
+    });
+
+    $("seg-theme")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      setSegValue("seg-theme", btn.dataset.val);
+      applyTheme(btn.dataset.val);
+      autoSaveSettings({ theme: btn.dataset.val }, btn.textContent);
+    });
+
+    $("seg-sensitivity")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      const val = parseInt(btn.dataset.val, 10) || 65;
+      setSegValue("seg-sensitivity", val);
+      autoSaveSettings({ min_health_score: val }, btn.textContent);
+    });
+
+    $("region-chips")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".rchip");
+      if (!btn) return;
+      const cc = btn.dataset.cc || "";
+      let next = [];
+      if (cc !== "") {
+        const set = new Set((settings.allowed_regions || []).map((x) => String(x).toUpperCase()));
+        if (set.has(cc)) set.delete(cc);
+        else set.add(cc);
+        next = Array.from(set);
+      }
+      settings.allowed_regions = next;
+      renderRegionChips();
+      autoSaveSettings({ allowed_regions: next });
+    });
+
+    $("set-autostart")?.addEventListener("change", (e) => {
+      autoSaveSettings({ auto_start: Boolean(e.target.checked) });
+    });
+    $("set-notify")?.addEventListener("change", (e) => {
+      autoSaveSettings({ notify_on_risk: Boolean(e.target.checked) });
+    });
+    $("set-autokill")?.addEventListener("change", (e) => {
+      autoSaveSettings({ auto_kill_switch: Boolean(e.target.checked) });
+    });
+    $("set-autoswitch")?.addEventListener("change", (e) => {
+      autoSaveSettings({ auto_switch_node: Boolean(e.target.checked) });
+    });
+    $("set-ipv6leak")?.addEventListener("change", (e) => {
+      const on = Boolean(e.target.checked);
+      settings.check_ipv6_leak = on;
+      if (lastReport) renderReport(lastReport);
+      autoSaveSettings({ check_ipv6_leak: on });
+    });
+    $("set-aisplit")?.addEventListener("change", (e) => {
+      autoSaveSettings({ check_ai_split: Boolean(e.target.checked) });
+    });
+
+    $("btn-sync")?.addEventListener("click", () => goApp()?.SyncNow());
+
+    $("btn-mask")?.addEventListener("click", async () => {
+      settings.mask_ip = !settings.mask_ip;
+      syncMaskIcon();
+      if (lastReport) renderReport(lastReport);
+      await goApp()?.SaveSettings(settings);
+      showToast(settings.mask_ip ? t().toastMaskOn : t().toastMaskOff);
+    });
+
+    $("ip-value")?.addEventListener("click", async () => {
+      if (!lastReport?.exit_ip) return;
+      await goApp()?.CopyText(lastReport.exit_ip);
+      showToast(t().toastCopied);
+    });
+
+    $("settings-nav")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".snav-btn");
+      if (!btn) return;
+      switchSettingsPane(btn.dataset.spane, false);
+    });
+
+    $("btn-settings")?.addEventListener("click", () => {
+      $("main-view").classList.add("hidden");
+      $("settings-view").classList.remove("hidden");
+      fillSettingsForm();
+    });
+
+    window.addEventListener("resize", () => {
+      updateSegThumb("seg-interval", true);
+      updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-sensitivity", true);
+    });
+
+    $("btn-back")?.addEventListener("click", () => {
+      $("settings-view").classList.add("hidden");
+      $("main-view").classList.remove("hidden");
+    });
+
+    $("btn-save-settings")?.addEventListener("click", async () => {
+      const next = {
+        ...settings,
+        backup_node: $("set-backup-node").value.trim(),
+        clash_api: $("set-clash-api").value.trim(),
+        clash_secret: $("set-clash-secret").value.trim(),
+        backend_url: $("set-backend-url").value.trim() || "https://ip.workstudioai.top",
+      };
+      try {
+        settings = await goApp()?.SaveSettings(next);
+        showToast(t().toastSaved);
+        goApp()?.SyncNow();
+      } catch (_) {
+        showToast(t().toastSaveErr);
+      }
+    });
+
+    $("btn-open-web")?.addEventListener("click", () => goApp()?.OpenWebDashboard());
+    $("btn-min")?.addEventListener("click", () => goApp()?.MinimizeWindow());
+
+    $("btn-lock-ip")?.addEventListener("click", async () => {
+      try {
+        settings = await goApp()?.ToggleLockTrustedIP();
+        showToast(settings.trusted_ip ? t().toastPinned(settings.trusted_ip) : t().toastUnpinned);
+        const st = await goApp()?.GetGuardStatus();
+        renderGuardStatus(st);
+      } catch (_) {}
+    });
+
+    $("btn-switch-node")?.addEventListener("click", async () => {
+      showToast(t().toastSwitching);
+      try {
+        const node = await goApp()?.SwitchSafeNodeNow();
+        showToast(t().toastSwitched(node));
+      } catch (err) {
+        showToast(String(err || "Error"));
+      }
+    });
+
+    $("btn-kill-conn")?.addEventListener("click", async () => {
+      try {
+        await goApp()?.KillConnectionsNow();
+        showToast(t().toastKilled);
+      } catch (err) {
+        showToast(String(err || "Error"));
+      }
+    });
+
+    $("btn-close")?.addEventListener("click", () => goApp()?.HideWindow());
+  }
+
+  function initAppleTooltips() {
+    const tip = $("apple-tooltip");
+    if (!tip) return;
+    document.querySelectorAll("[title]").forEach((el) => {
+      const txt = el.getAttribute("title");
+      if (txt) {
+        el.dataset.tip = txt;
+        el.removeAttribute("title");
+      }
+    });
+
+    let hoverTimer = null;
+    const hide = () => {
+      clearTimeout(hoverTimer);
+      tip.classList.remove("show");
+    };
+
+    const showFor = (el) => {
+      const text = el.dataset.tip;
+      if (!text) return;
+      tip.textContent = text;
+      tip.classList.remove("show");
+      tip.style.left = "0px";
+      tip.style.top = "0px";
+      const r = el.getBoundingClientRect();
+      const tw = tip.offsetWidth;
+      const th = tip.offsetHeight;
+      const margin = 10;
+      let left = r.left + r.width / 2 - tw / 2;
+      left = Math.max(margin, Math.min(window.innerWidth - tw - margin, left));
+      let top = r.bottom + 8;
+      if (top + th > window.innerHeight - margin && r.top - th - 8 > margin) {
+        top = r.top - th - 8;
+      }
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(top)}px`;
+      tip.classList.add("show");
+    };
+
+    document.addEventListener("pointerover", (e) => {
+      const el = e.target.closest("[data-tip]");
+      if (!el) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => showFor(el), 220);
+    });
+    document.addEventListener("pointerout", (e) => {
+      if (e.target.closest("[data-tip]")) hide();
+    });
+    document.addEventListener("pointerdown", hide);
+    document.addEventListener("scroll", hide, true);
+  }
+
+  async function boot() {
+    initAppleTooltips();
+    bindUI();
+    if (window.runtime?.EventsOn) {
+      window.runtime.EventsOn("prism:syncing", (flag) => setSpinning(flag));
+      window.runtime.EventsOn("prism:report", (rep) => renderReport(rep));
+      window.runtime.EventsOn("prism:guard", (g) => renderGuardStatus(g));
+    }
+    try {
+      const s = await goApp()?.GetSettings();
+      if (s) {
+        settings = s;
+        applyTheme(settings.theme);
+        syncMaskIcon();
+      }
+      applyLanguage();
+      const prev = await goApp()?.GetLastReport();
+      if (prev && (prev.ok || prev.error)) renderReport(prev);
+      const gs = await goApp()?.GetGuardStatus();
+      if (gs) renderGuardStatus(gs);
+    } catch (_) {
+      applyLanguage();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

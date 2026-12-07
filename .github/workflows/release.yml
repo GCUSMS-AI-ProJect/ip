@@ -1,0 +1,43 @@
+name: Build LumaIP (Windows & macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+      - name: Build Windows Executable
+        run: wails build -platform windows/amd64 -skipbindings -clean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LumaIP-Windows-amd64
+          path: build/bin/LumaIP.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+      - name: Build macOS Universal App
+        run: wails build -platform darwin/universal -skipbindings -clean
+      - name: Package DMG
+        run: |
+          hdiutil create -volname "LumaIP" -srcfolder "build/bin/LumaIP.app" -ov -format UDZO "build/bin/LumaIP-macOS-Universal.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LumaIP-macOS-Universal
+          path: build/bin/LumaIP-macOS-Universal.dmg

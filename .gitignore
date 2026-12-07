@@ -1,0 +1,13 @@
+# Compiled binaries (built automatically by GitHub Actions on release tags)
+build/bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "LumaIP",
+  "outputfilename": "LumaIP",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dev:watcher": "",
+  "frontend:dev:serverUrl": "",
+  "wailsjsdir": "./frontend/dist",
+  "author": {
+    "name": "LumaIP",
+    "email": "support@workstudioai.top"
+  },
+  "info": {
+    "companyName": "LumaIP",
+    "productName": "LumaIP",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright © 2026 LumaIP",
+    "comments": "极简跨平台代理安全与 AI 环境监测伴侣"
+  }
+}

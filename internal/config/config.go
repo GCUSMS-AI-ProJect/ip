@@ -1,0 +1,126 @@
+package config
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+type Settings struct {
+	BackendURL      string   `json:"backend_url"`
+	IntervalSeconds int      `json:"interval_seconds"`
+	AutoStart       bool     `json:"auto_start"`
+	NotifyOnRisk    bool     `json:"notify_on_risk"`
+	MaskIP          bool     `json:"mask_ip"`
+	Theme           string   `json:"theme"`    // "system" | "light" | "dark"
+	Language        string   `json:"language"` // "zh" | "en"
+	ClashAPI        string   `json:"clash_api"`
+	ClashSecret     string   `json:"clash_secret"`
+	TrustedIP       string   `json:"trusted_ip"`
+	AutoKillSwitch  bool     `json:"auto_kill_switch"`
+	AutoSwitchNode  bool     `json:"auto_switch_node"`
+	BackupNode      string   `json:"backup_node"`
+	MinHealthScore  int      `json:"min_health_score"` // 80 (strict) | 65 (standard) | 50 (relaxed)
+	CheckIPv6Leak   bool     `json:"check_ipv6_leak"`
+	AllowedRegions  []string `json:"allowed_regions"` // empty = any region
+	CheckAISplit    bool     `json:"check_ai_split"`
+}
+
+func DefaultSettings() Settings {
+	return Settings{
+		BackendURL:      "https://ip.workstudioai.top",
+		IntervalSeconds: 30,
+		AutoStart:       false,
+		NotifyOnRisk:    true,
+		MaskIP:          false,
+		Theme:           "system",
+		Language:        "zh",
+		ClashAPI:        "http://127.0.0.1:9090",
+		ClashSecret:     "",
+		MinHealthScore:  65,
+		CheckIPv6Leak:   true,
+		AllowedRegions:  []string{},
+		CheckAISplit:    false,
+	}
+}
+
+type Store struct {
+	mu       sync.RWMutex
+	path     string
+	settings Settings
+}
+
+func NewStore() *Store {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		dir = "."
+	}
+	cfgDir := filepath.Join(dir, "PrismIP-Mini")
+	_ = os.MkdirAll(cfgDir, 0o755)
+	s := &Store{
+		path:     filepath.Join(cfgDir, "config.json"),
+		settings: DefaultSettings(),
+	}
+	s.load()
+	return s
+}
+
+func (s *Store) load() {
+	data, err := os.ReadFile(s.path)
+	if err != nil {
+		return
+	}
+	cfg := DefaultSettings()
+	if err := json.Unmarshal(data, &cfg); err == nil {
+		if cfg.IntervalSeconds < 10 {
+			cfg.IntervalSeconds = 10
+		}
+		if cfg.BackendURL == "" {
+			cfg.BackendURL = "https://ip.workstudioai.top"
+		}
+		if cfg.Theme != "light" && cfg.Theme != "dark" && cfg.Theme != "system" {
+			cfg.Theme = "system"
+		}
+		if cfg.MinHealthScore < 40 || cfg.MinHealthScore > 95 {
+			cfg.MinHealthScore = 65
+		}
+		if cfg.AllowedRegions == nil {
+			cfg.AllowedRegions = []string{}
+		}
+		s.settings = cfg
+	}
+}
+
+func (s *Store) Get() Settings {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.settings
+}
+
+func (s *Store) Save(cfg Settings) error {
+	if cfg.IntervalSeconds < 10 {
+		cfg.IntervalSeconds = 10
+	}
+	if cfg.BackendURL == "" {
+		cfg.BackendURL = "https://ip.workstudioai.top"
+	}
+	if cfg.Theme != "light" && cfg.Theme != "dark" && cfg.Theme != "system" {
+		cfg.Theme = "system"
+	}
+	if cfg.MinHealthScore < 40 || cfg.MinHealthScore > 95 {
+		cfg.MinHealthScore = 65
+	}
+	if cfg.AllowedRegions == nil {
+		cfg.AllowedRegions = []string{}
+	}
+	s.mu.Lock()
+	s.settings = cfg
+	s.mu.Unlock()
+
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(s.path, data, 0o644)
+}

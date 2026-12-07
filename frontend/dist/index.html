@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LumaIP</title>
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="./assets/logo.png" alt="LumaIP" />
+        <div class="brand-meta">
+          <div class="brand-name">LumaIP</div>
+          <div class="brand-sub" id="sync-status">正在同步网络状态...</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn tool-btn" id="btn-mask" title="隐藏 / 显示 IP" aria-label="隐藏 IP">
+          <svg class="ic-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="ic-eye-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+        </button>
+        <button class="icon-btn tool-btn" id="btn-sync" title="立即同步" aria-label="立即同步">
+          <svg class="spin-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+        </button>
+        <button class="icon-btn tool-btn" id="btn-settings" title="偏好设置" aria-label="偏好设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+        <span class="top-divider" aria-hidden="true"></span>
+        <button class="icon-btn win-btn" id="btn-min" title="最小化" aria-label="最小化">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+        </button>
+        <button class="icon-btn win-btn is-close" id="btn-close" title="隐藏到托盘" aria-label="隐藏到托盘">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="content" id="main-view">
+      <!-- Hero Exit IP & Health Card -->
+      <section class="card hero-card">
+        <div class="hero-top">
+          <div class="hero-left">
+            <div class="label-xs">当前出口 IP</div>
+            <button class="ip-display tabular" id="ip-value" title="点击复制 IP">检测中...</button>
+          </div>
+          <div class="score-orb is-idle" id="score-orb" title="IP 健康度评分">
+            <svg class="orb-svg" viewBox="0 0 56 56" aria-hidden="true">
+              <circle class="orb-track" cx="28" cy="28" r="23" />
+              <circle class="orb-ring" id="orb-ring" cx="28" cy="28" r="23" stroke-dasharray="144.51" stroke-dashoffset="144.51" />
+            </svg>
+            <div class="orb-inner">
+              <span class="orb-num tabular" id="orb-num">--</span>
+              <span class="orb-label" id="orb-label">检测中</span>
+            </div>
+          </div>
+        </div>
+        <div class="geo-tags" id="geo-tags">
+          <span class="geo-chip" id="geo-loc-chip"><span class="flag-slot" id="geo-flag"></span><span id="geo-loc-text">正在识别归属地...</span></span>
+          <span class="geo-chip is-asn tabular hidden" id="geo-asn-chip"></span>
+        </div>
+        <div class="proxy-pill" id="proxy-pill">
+          <div class="proxy-left">
+            <span class="proxy-dot"></span>
+            <span id="proxy-label">正在检测本机代理环境...</span>
+          </div>
+          <button type="button" class="lock-mini-btn" id="btn-lock-ip" title="记住当前好用的 IP，一旦线路偷偷变了立刻提醒你">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span id="lock-ip-label">固定IP</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Defense Alert Bar (only shown on warn / critical or active intervention) -->
+      <section class="card guard-bar is-safe hidden" id="guard-bar">
+        <div class="guard-top">
+          <div class="guard-status">
+            <span class="guard-dot" id="guard-dot"></span>
+            <span class="guard-headline" id="guard-headline">主动防御守护中</span>
+          </div>
+          <div class="guard-actions">
+            <button type="button" class="guard-btn hidden" id="btn-switch-node" title="通过 Clash 自动切到另一条安全线路">换条线路</button>
+            <button type="button" class="guard-btn is-danger hidden" id="btn-kill-conn" title="马上断开当前所有代理连接，防止暴露真实位置">立即断连</button>
+          </div>
+        </div>
+        <div class="guard-action-log hidden" id="guard-action-log"></div>
+      </section>
+
+      <!-- AI Compact Grouped List -->
+      <section class="card list-card ai-list-card">
+        <div class="card-head-row">
+          <span class="card-head-title" id="head-ai-title">AI 节点可用性</span>
+          <span class="section-meta" id="ai-split-meta">直连探测</span>
+        </div>
+        <div class="list-row ai-row" id="tile-claude">
+          <div class="ai-row-left">
+            <span class="logo-chip"><img src="./assets/claude.svg" alt="Claude" /></span>
+            <span class="ai-name">Claude</span>
+          </div>
+          <div class="ai-row-right">
+            <span class="ai-meta tabular" id="meta-claude">--</span>
+            <span class="dot is-idle" id="dot-claude"></span>
+          </div>
+        </div>
+        <div class="list-row ai-row" id="tile-chatgpt">
+          <div class="ai-row-left">
+            <span class="logo-chip"><img src="./assets/openai.svg" alt="ChatGPT" /></span>
+            <span class="ai-name">ChatGPT</span>
+          </div>
+          <div class="ai-row-right">
+            <span class="ai-meta tabular" id="meta-chatgpt">--</span>
+            <span class="dot is-idle" id="dot-chatgpt"></span>
+          </div>
+        </div>
+        <div class="list-row ai-row" id="tile-gemini">
+          <div class="ai-row-left">
+            <span class="logo-chip"><img src="./assets/gemini.svg" alt="Gemini" /></span>
+            <span class="ai-name">Gemini</span>
+          </div>
+          <div class="ai-row-right">
+            <span class="ai-meta tabular" id="meta-gemini">--</span>
+            <span class="dot is-idle" id="dot-gemini"></span>
+          </div>
+        </div>
+        <div class="list-row ai-row" id="tile-grok">
+          <div class="ai-row-left">
+            <span class="logo-chip"><img src="./assets/grok.svg" alt="Grok" /></span>
+            <span class="ai-name">Grok</span>
+          </div>
+          <div class="ai-row-right">
+            <span class="ai-meta tabular" id="meta-grok">--</span>
+            <span class="dot is-idle" id="dot-grok"></span>
+          </div>
+        </div>
+        <div class="list-row ai-row" id="tile-openrouter">
+          <div class="ai-row-left">
+            <span class="logo-chip"><img src="./assets/openrouter.svg" alt="OpenRouter" /></span>
+            <span class="ai-name">OpenRouter</span>
+          </div>
+          <div class="ai-row-right">
+            <span class="ai-meta tabular" id="meta-openrouter">--</span>
+            <span class="dot is-idle" id="dot-openrouter"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy & Security Checklist -->
+      <section class="card list-card" id="privacy-card">
+        <div class="card-head-row">
+          <span class="card-head-title" id="head-privacy-title">安全与泄露防线</span>
+          <span class="section-meta" id="risk-count-meta">实时监控中</span>
+        </div>
+        <div class="list-row">
+          <span class="row-title">DNS 泄露</span>
+          <span class="pill is-idle" id="val-dns">检测中</span>
+        </div>
+        <div class="list-row">
+          <span class="row-title">UDP / STUN 泄露</span>
+          <span class="pill is-idle" id="val-udp">检测中</span>
+        </div>
+        <div class="list-row">
+          <span class="row-title">IPv6 偷跑</span>
+          <span class="pill is-idle" id="val-ipv6">检测中</span>
+        </div>
+        <div class="list-row">
+          <span class="row-title">DNSBL 黑名单</span>
+          <span class="pill is-idle" id="val-dnsbl">检测中</span>
+        </div>
+        <div class="list-row">
+          <span class="row-title">国内分流出口</span>
+          <span class="row-val tabular" id="val-domestic">--</span>
+        </div>
+      </section>
+
+      <!-- Active Risks Banner (only shown when risks exist) -->
+      <section class="card risk-card hidden" id="risk-card">
+        <div class="label-xs" style="color:var(--orange);margin-bottom:6px;">当前风险提示</div>
+        <ul class="risk-list" id="risk-list"></ul>
+      </section>
+    </main>
+
+    <!-- Settings View (Apple / Dual-Column Left-Sidebar Categories) -->
+    <main class="content settings-shell hidden" id="settings-view">
+      <div class="settings-head">
+        <button class="text-btn" id="btn-back">‹ 返回</button>
+        <span class="settings-title">偏好设置</span>
+        <span style="width:44px;"></span>
+      </div>
+
+      <div class="settings-split">
+        <!-- Left Category Rail -->
+        <aside class="settings-nav" id="settings-nav" role="tablist">
+          <span class="snav-indicator" id="snav-indicator" aria-hidden="true"></span>
+          <button type="button" class="snav-btn active" data-spane="general">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+            <span id="snav-lbl-general">常规</span>
+          </button>
+          <button type="button" class="snav-btn" data-spane="guard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            <span id="snav-lbl-guard">防御</span>
+          </button>
+          <button type="button" class="snav-btn" data-spane="network">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span id="snav-lbl-network">连接</span>
+          </button>
+          <button type="button" class="snav-btn" data-spane="support">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+            <span id="snav-lbl-support">喝咖啡</span>
+          </button>
+        </aside>
+
+        <!-- Right Category Panes -->
+        <div class="settings-panes">
+          <!-- Pane 1: General -->
+          <div class="spane active" id="spane-general">
+            <div class="card list-card">
+              <div class="list-row">
+                <div>
+                  <div class="row-title">开机自动启动</div>
+                  <div class="row-sub">静默常驻托盘，实时守护代理环境</div>
+                </div>
+                <label class="apple-switch">
+                  <input type="checkbox" id="set-autostart" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="list-row stack">
+                <div class="row-head-inline">
+                  <div class="row-title">自动同步间隔</div>
+                  <div class="row-sub">后台频率</div>
+                </div>
+                <div class="seg-control" id="seg-interval" role="radiogroup" aria-label="自动同步间隔">
+                  <span class="seg-thumb" aria-hidden="true"></span>
+                  <button type="button" class="seg-btn" data-val="15">15 秒</button>
+                  <button type="button" class="seg-btn active" data-val="30">30 秒</button>
+                  <button type="button" class="seg-btn" data-val="60">1 分钟</button>
+                  <button type="button" class="seg-btn" data-val="120">2 分钟</button>
+                </div>
+              </div>
+              <div class="list-row stack">
+                <div class="row-head-inline">
+                  <div class="row-title">外观主题</div>
+                  <div class="row-sub">深浅切换</div>
+                </div>
+                <div class="seg-control" id="seg-theme" role="radiogroup" aria-label="外观主题">
+                  <span class="seg-thumb" aria-hidden="true"></span>
+                  <button type="button" class="seg-btn active" data-val="system">跟随系统</button>
+                  <button type="button" class="seg-btn" data-val="light">浅色</button>
+                  <button type="button" class="seg-btn" data-val="dark">深色</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 2: Active Defense (ordered top-to-bottom by priority) -->
+          <div class="spane" id="spane-guard">
+            <div class="spane-stack">
+              <div class="card list-card" id="guard-card-core">
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-notify-title">网络有风险时弹窗提醒</div>
+                    <div class="row-sub" id="lbl-notify-sub">线路变了、IP 不干净或泄露真实位置时提醒你，不影响正常上网</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-notify" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row stack">
+                  <div class="row-head-inline">
+                    <div class="row-title" id="lbl-sens-title">安全敏感度</div>
+                    <div class="row-sub" id="lbl-sens-sub">低于警戒分触发防御</div>
+                  </div>
+                  <div class="seg-control" id="seg-sensitivity" role="radiogroup" aria-label="安全敏感度">
+                    <span class="seg-thumb" aria-hidden="true"></span>
+                    <button type="button" class="seg-btn" data-val="80">严苛 80</button>
+                    <button type="button" class="seg-btn active" data-val="65">标准 65</button>
+                    <button type="button" class="seg-btn" data-val="50">宽松 50</button>
+                  </div>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-kill-title">危险时自动断连（防 AI 封号）</div>
+                    <div class="row-sub" id="lbl-kill-sub">代理掉回国内时立刻断开连接，防止暴露真实位置（网页会短暂断一下）</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-autokill" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-autoswitch-title">线路不安全时自动帮你换一条</div>
+                    <div class="row-sub" id="lbl-autoswitch-sub">当前节点被拉黑或用不了 AI 时自动切线路（需使用 Clash / Mihomo）</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-autoswitch" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="card list-card" id="guard-card-extra">
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-ipv6-title">IPv6 偷跑检测</div>
+                    <div class="row-sub" id="lbl-ipv6-sub">防止国内宽带公网 IPv6 绕过代理裸奔，泄露真实位置</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-ipv6leak" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row stack">
+                  <div class="row-head-inline">
+                    <div class="row-title" id="lbl-regions-title">只允许指定安全地区</div>
+                    <div class="row-sub" id="lbl-regions-sub">飘出所选地区时提醒</div>
+                  </div>
+                  <div class="region-chips" id="region-chips">
+                    <button type="button" class="rchip active" data-cc="">不限</button>
+                    <button type="button" class="rchip" data-cc="US">美国</button>
+                    <button type="button" class="rchip" data-cc="JP">日本</button>
+                    <button type="button" class="rchip" data-cc="SG">新加坡</button>
+                    <button type="button" class="rchip" data-cc="TW">台湾</button>
+                    <button type="button" class="rchip" data-cc="GB">英国</button>
+                    <button type="button" class="rchip" data-cc="DE">德国</button>
+                    <button type="button" class="rchip" data-cc="NL">荷兰</button>
+                  </div>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-aisplit-title">AI 分流一致性检查</div>
+                    <div class="row-sub" id="lbl-aisplit-sub">Claude / ChatGPT / Grok 走了不同线路时提醒你</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-aisplit" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 3: Connection & Params -->
+          <div class="spane" id="spane-network">
+            <div class="card list-card">
+              <div class="list-row stack">
+                <div class="row-title">优先切换的备用线路名（选填）</div>
+                <input class="apple-input" id="set-backup-node" placeholder="填你最稳的节点名，不填就自动换下一条" />
+              </div>
+              <div class="list-row stack">
+                <div class="row-title">Clash / Mihomo 控制地址（可选）</div>
+                <input class="apple-input" id="set-clash-api" placeholder="http://127.0.0.1:9090" />
+              </div>
+              <div class="list-row stack">
+                <div class="row-title">Clash 控制密钥 Secret（可选）</div>
+                <input class="apple-input" type="password" id="set-clash-secret" placeholder="未设置密钥可留空" />
+              </div>
+              <div class="list-row stack">
+                <div class="row-title">LumaIP 后端地址</div>
+                <input class="apple-input" id="set-backend-url" placeholder="https://ip.workstudioai.top" />
+              </div>
+            </div>
+            <button class="primary-btn" id="btn-save-settings" style="margin-top:10px;">保存参数配置</button>
+          </div>
+
+          <!-- Pane 4: Support / Coffee -->
+          <div class="spane" id="spane-support">
+            <div class="coffee-box">
+              <div class="coffee-qr-frame">
+                <img class="coffee-qr-img" src="./assets/coffee-qr.png" alt="请小明喝咖啡" />
+              </div>
+              <div class="coffee-title">请小明喝咖啡</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span class="footer-time tabular" id="footer-time">等待首次同步</span>
+      <div class="footer-right">
+        <div class="lang-dd" id="lang-dd">
+          <button type="button" class="lang-dd-trigger" id="btn-lang" aria-haspopup="listbox">
+            <span class="lang-cc" id="lang-trig-cc">CN</span>
+            <span class="lang-lbl" id="lang-trig-lbl">ZH</span>
+            <svg class="lang-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 10 8 6 12 10"/></svg>
+          </button>
+          <div class="lang-dd-menu" id="lang-dd-menu" role="listbox">
+            <button type="button" class="lang-dd-opt" data-lang="en"><span class="opt-cc">US</span><span class="opt-name">English</span><span class="opt-check">✓</span></button>
+            <button type="button" class="lang-dd-opt active" data-lang="zh"><span class="opt-cc">CN</span><span class="opt-name">中文</span><span class="opt-check">✓</span></button>
+          </div>
+        </div>
+        <button class="text-btn" id="btn-open-web">查看官网</button>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast">已复制</div>
+    <div class="apple-tooltip" id="apple-tooltip" role="tooltip"></div>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
