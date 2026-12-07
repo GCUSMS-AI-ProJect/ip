@@ -146,6 +146,13 @@ func (a *App) OpenWebDashboard() {
 	wruntime.BrowserOpenURL(a.ctx, url)
 }
 
+func (a *App) OpenExternal(url string) {
+	if a.ctx == nil || url == "" {
+		return
+	}
+	wruntime.BrowserOpenURL(a.ctx, url)
+}
+
 func (a *App) CopyText(text string) error {
 	if a.ctx == nil {
 		return nil
@@ -191,9 +198,19 @@ func (a *App) ToggleLockTrustedIP() (config.Settings, error) {
 	return a.SaveSettings(cfg)
 }
 
+func (a *App) effectiveClashAPI(cfg config.Settings) string {
+	a.mu.RLock()
+	detected := a.lastReport.Proxy.ClashAPI
+	a.mu.RUnlock()
+	if detected != "" {
+		return detected
+	}
+	return cfg.ClashAPI
+}
+
 func (a *App) SwitchSafeNodeNow() (string, error) {
 	cfg := a.cfgStore.Get()
-	ctrl := clash.New(cfg.ClashAPI, cfg.ClashSecret)
+	ctrl := clash.New(a.effectiveClashAPI(cfg), cfg.ClashSecret)
 	node, err := ctrl.SwitchToSafeNode(cfg.BackupNode)
 	if err != nil {
 		return "", err
@@ -207,7 +224,7 @@ func (a *App) SwitchSafeNodeNow() (string, error) {
 
 func (a *App) KillConnectionsNow() error {
 	cfg := a.cfgStore.Get()
-	ctrl := clash.New(cfg.ClashAPI, cfg.ClashSecret)
+	ctrl := clash.New(a.effectiveClashAPI(cfg), cfg.ClashSecret)
 	return ctrl.CloseAllConnections()
 }
 

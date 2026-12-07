@@ -60,6 +60,16 @@
       navGuard: "防御",
       navNetwork: "连接",
       navSupport: "喝咖啡",
+      navAbout: "关于",
+      aboutVersion: "版本 v1.0.0",
+      aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
+      aboutAuthor: "作者 GitHub",
+      aboutRepo: "项目主页",
+      aboutWeb: "在线官网",
+      aboutFoot: "© 2026 LumaIP · 免费开源",
+      clashAutoHint: "支持自动探测",
+      clashFoundHint: (api) => `已自动识别 ${api.replace("http://", "")}`,
+      clashApiPh: "留空自动扫描 9090 / 9097 等常见端口",
       autostartTitle: "开机自动启动",
       autostartSub: "静默常驻托盘，实时守护代理环境",
       intervalTitle: "自动同步间隔",
@@ -186,6 +196,16 @@
       navGuard: "Guard",
       navNetwork: "Proxy",
       navSupport: "Coffee",
+      navAbout: "About",
+      aboutVersion: "Version v1.0.0",
+      aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
+      aboutAuthor: "Author GitHub",
+      aboutRepo: "Repository",
+      aboutWeb: "Website",
+      aboutFoot: "© 2026 LumaIP · Free & Open Source",
+      clashAutoHint: "Auto-detect enabled",
+      clashFoundHint: (api) => `Detected ${api.replace("http://", "")}`,
+      clashApiPh: "Auto-scans 9090 / 9097 etc. if blank",
       autostartTitle: "Launch at Startup",
       autostartSub: "Stay silently in tray to guard your proxy",
       intervalTitle: "Sync Interval",
@@ -319,6 +339,18 @@
     setText("#snav-lbl-guard", d.navGuard);
     setText("#snav-lbl-network", d.navNetwork);
     setText("#snav-lbl-support", d.navSupport);
+    setText("#snav-lbl-about", d.navAbout);
+    setText("#about-version", d.aboutVersion);
+    setText("#about-tagline", d.aboutTagline);
+    setText("#lbl-about-author", d.aboutAuthor);
+    setText("#lbl-about-repo", d.aboutRepo);
+    setText("#lbl-about-web", d.aboutWeb);
+    setText("#about-foot", d.aboutFoot);
+    if ($("set-clash-api")) $("set-clash-api").placeholder = d.clashApiPh;
+    const hintEl = $("clash-detect-hint");
+    if (hintEl) {
+      hintEl.textContent = lastReport?.proxy?.clash_api ? d.clashFoundHint(lastReport.proxy.clash_api) : d.clashAutoHint;
+    }
     setText("#btn-save-settings", d.saveParams);
     setText(".coffee-title", d.coffeeTitle);
     setText("#risk-card .label-xs", d.riskBannerTitle);
@@ -527,6 +559,10 @@
 
     if (r.proxy?.label) {
       $("proxy-label").textContent = r.proxy.label;
+    }
+    const hintEl = $("clash-detect-hint");
+    if (hintEl) {
+      hintEl.textContent = r.proxy?.clash_api ? d.clashFoundHint(r.proxy.clash_api) : d.clashAutoHint;
     }
 
     if (!r.ok) {
@@ -905,6 +941,13 @@
       const btn = e.target.closest(".snav-btn");
       if (!btn) return;
       switchSettingsPane(btn.dataset.spane, false);
+    });
+
+    document.querySelectorAll(".about-link-row").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const u = btn.dataset.url;
+        if (u) goApp()?.OpenExternal(u);
+      });
     });
 
     $("btn-settings")?.addEventListener("click", () => {

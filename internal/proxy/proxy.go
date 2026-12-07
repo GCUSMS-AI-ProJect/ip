@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -15,18 +16,41 @@ type Status struct {
 	ProxyAddress  string `json:"proxy_address"`   // e.g. "127.0.0.1:7890"
 	TunInterface  string `json:"tun_interface"`   // e.g. "Meta" / "Mihomo" / "utun3"
 	ClashDetected bool   `json:"clash_detected"`
+	ClashAPI      string `json:"clash_api"`       // Auto-detected or configured working controller URL
 	ClashNode     string `json:"clash_node"`      // Currently selected node if Clash API reachable
 	ClashVersion  string `json:"clash_version"`
 }
 
-// Detect inspects OS proxy settings, TUN adapters, and optional Clash/Mihomo controller.
+var commonClashAPIs = []string{
+	"http://127.0.0.1:9090",  // Clash / Mihomo / FlClash / Nyanpasu default
+	"http://127.0.0.1:9097",  // Clash Verge Rev default
+	"http://127.0.0.1:9099",  // Mihomo Party / custom
+	"http://127.0.0.1:29758", // Mihomo Party alt
+	"http://127.0.0.1:53013", // Clash Verge alt
+	"http://127.0.0.1:19090", // Sing-box / custom
+	"http://127.0.0.1:36592", // ClashX / Meta alt
+	"http://127.0.0.1:9091",  // Alt controller port
+}
+
+// Detect inspects OS proxy settings, TUN adapters, and auto-discovers Clash/Mihomo controller.
 func Detect(clashAPI, clashSecret string) Status {
 	st := detectOS()
 
-	// Optionally query Clash / Mihomo External Controller (non-intrusive, 800ms timeout)
-	if clashAPI != "" {
+	// 1. Try user-configured Clash API first
+	if strings.TrimSpace(clashAPI) != "" {
 		if ver, node := probeClash(clashAPI, clashSecret); ver != "" {
 			st.ClashDetected = true
+			st.ClashAPI = strings.TrimRight(strings.TrimSpace(clashAPI), "/")
+			st.ClashVersion = ver
+			st.ClashNode = node
+		}
+	}
+
+	// 2. If not found, concurrently auto-scan common local Clash / Mihomo / Verge ports
+	if !st.ClashDetected {
+		if api, ver, node := autoScanClash(clashSecret, clashAPI); ver != "" {
+			st.ClashDetected = true
+			st.ClashAPI = api
 			st.ClashVersion = ver
 			st.ClashNode = node
 		}
@@ -80,9 +104,39 @@ func BuildHTTPClient(st Status, timeout time.Duration) *http.Client {
 	}
 }
 
+func autoScanClash(secret, skipAPI string) (string, string, string) {
+	skip := strings.TrimRight(strings.TrimSpace(skipAPI), "/")
+	type res struct {
+		api  string
+		ver  string
+		node string
+	}
+	results := make([]res, len(commonClashAPIs))
+	var wg sync.WaitGroup
+	for i, candidate := range commonClashAPIs {
+		if candidate == skip {
+			continue
+		}
+		wg.Add(1)
+		go func(idx int, api string) {
+			defer wg.Done()
+			if ver, node := probeClash(api, secret); ver != "" {
+				results[idx] = res{api: api, ver: ver, node: node}
+			}
+		}(i, candidate)
+	}
+	wg.Wait()
+	for _, r := range results {
+		if r.ver != "" {
+			return r.api, r.ver, r.node
+		}
+	}
+	return "", "", ""
+}
+
 func probeClash(apiBase, secret string) (string, string) {
 	base := strings.TrimRight(apiBase, "/")
-	client := &http.Client{Timeout: 700 * time.Millisecond}
+	client := &http.Client{Timeout: 450 * time.Millisecond}
 
 	req, err := http.NewRequest("GET", base+"/version", nil)
 	if err != nil {

@@ -211,6 +211,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
             <span id="snav-lbl-support">喝咖啡</span>
           </button>
+          <button type="button" class="snav-btn" data-spane="about">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span id="snav-lbl-about">关于</span>
+          </button>
         </aside>
 
         <!-- Right Category Panes -->
@@ -353,8 +357,11 @@
                 <input class="apple-input" id="set-backup-node" placeholder="填你最稳的节点名，不填就自动换下一条" />
               </div>
               <div class="list-row stack">
-                <div class="row-title">Clash / Mihomo 控制地址（可选）</div>
-                <input class="apple-input" id="set-clash-api" placeholder="http://127.0.0.1:9090" />
+                <div class="row-head-inline">
+                  <div class="row-title">Clash / Mihomo 控制地址（可选）</div>
+                  <div class="row-sub" id="clash-detect-hint">支持自动探测</div>
+                </div>
+                <input class="apple-input" id="set-clash-api" placeholder="留空自动扫描 9090 / 9097 等常见端口" />
               </div>
               <div class="list-row stack">
                 <div class="row-title">Clash 控制密钥 Secret（可选）</div>
@@ -376,6 +383,31 @@
               </div>
               <div class="coffee-title">请小明喝咖啡</div>
             </div>
+          </div>
+
+          <!-- Pane 5: About (Apple Style) -->
+          <div class="spane" id="spane-about">
+            <div class="about-hero">
+              <img class="about-logo" src="./assets/logo.png" alt="LumaIP" />
+              <div class="about-name">LumaIP</div>
+              <div class="about-version tabular" id="about-version">版本 v1.0.0</div>
+              <div class="about-tagline" id="about-tagline">轻量跨平台代理安全与 AI 环境监测伴侣</div>
+            </div>
+            <div class="card list-card about-links">
+              <button type="button" class="list-row about-link-row" data-url="https://github.com/GCUSMS-AI-ProJect">
+                <span class="row-title" id="lbl-about-author">作者 GitHub</span>
+                <span class="about-link-val">GCUSMS-AI-ProJect ›</span>
+              </button>
+              <button type="button" class="list-row about-link-row" data-url="https://github.com/GCUSMS-AI-ProJect/ip">
+                <span class="row-title" id="lbl-about-repo">项目主页</span>
+                <span class="about-link-val">GCUSMS-AI-ProJect/ip ›</span>
+              </button>
+              <button type="button" class="list-row about-link-row" data-url="https://ip.workstudioai.top">
+                <span class="row-title" id="lbl-about-web">在线官网</span>
+                <span class="about-link-val">ip.workstudioai.top ›</span>
+              </button>
+            </div>
+            <div class="about-foot" id="about-foot">© 2026 LumaIP · 免费开源</div>
           </div>
         </div>
       </div>
