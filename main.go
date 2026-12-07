@@ -46,7 +46,7 @@ func main() {
 		Windows: &windows.Options{
 			WebviewIsTransparent: false,
 			WindowIsTranslucent:  true,
-			BackdropType:         windows.Mica,
+			BackdropType:         windows.Auto,
 			Theme:                windows.SystemDefault,
 		},
 		Mac: &mac.Options{

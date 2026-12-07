@@ -1,10 +1,13 @@
-name: Build LumaIP (Windows & macOS)
+name: Release LumaIP (Windows 10/11 & macOS)
 
 on:
   workflow_dispatch:
   push:
     tags:
       - "v*"
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -16,12 +19,14 @@ jobs:
           go-version: "1.24"
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
-      - name: Build Windows Executable
-        run: wails build -platform windows/amd64 -skipbindings -clean
+      - name: Build Windows 10 / 11 Executable
+        run: |
+          wails build -platform windows/amd64 -skipbindings -clean
+          Copy-Item "build/bin/LumaIP.exe" "build/bin/LumaIP-Windows-amd64.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: LumaIP-Windows-amd64
-          path: build/bin/LumaIP.exe
+          path: build/bin/LumaIP-Windows-amd64.exe
 
   build-macos:
     runs-on: macos-latest
@@ -32,7 +37,7 @@ jobs:
           go-version: "1.24"
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
-      - name: Build macOS Universal App
+      - name: Build macOS Universal App (Apple Silicon + Intel)
         run: wails build -platform darwin/universal -skipbindings -clean
       - name: Package DMG
         run: |
@@ -41,3 +46,29 @@ jobs:
         with:
           name: LumaIP-macOS-Universal
           path: build/bin/LumaIP-macOS-Universal.dmg
+
+  release:
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LumaIP ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## LumaIP ${{ github.ref_name }}
+
+            - **Windows 10 / 11 (x64)**: `LumaIP-Windows-amd64.exe`（单文件便携版，双击即用）
+            - **macOS (Apple Silicon & Intel)**: `LumaIP-macOS-Universal.dmg`（通用架构安装包）
+
+            > 官网在线检测：https://ip.workstudioai.top
+          files: |
+            dist/LumaIP-Windows-amd64.exe
+            dist/LumaIP-macOS-Universal.dmg
