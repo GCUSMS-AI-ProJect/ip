@@ -25,6 +25,8 @@ type Settings struct {
 	CheckIPv6Leak   bool     `json:"check_ipv6_leak"`
 	AllowedRegions  []string `json:"allowed_regions"` // empty = any region
 	CheckAISplit    bool     `json:"check_ai_split"`
+	AuthToken       string   `json:"auth_token"`
+	UserEmail       string   `json:"user_email"`
 }
 
 func DefaultSettings() Settings {

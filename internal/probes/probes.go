@@ -35,9 +35,10 @@ type AuditReport struct {
 	DNSBL       map[string]any         `json:"dnsbl"`
 	Risks       []map[string]any       `json:"risks"`
 	Proxy       proxy.Status           `json:"proxy"`
-	SyncedAt    string                 `json:"synced_at"`
-	DurationMs  int64                  `json:"duration_ms"`
-	Error       string                 `json:"error,omitempty"`
+	SyncedAt     string                 `json:"synced_at"`
+	DurationMs   int64                  `json:"duration_ms"`
+	Error        string                 `json:"error,omitempty"`
+	AuthRequired bool                   `json:"auth_required,omitempty"`
 }
 
 func fetchTraceIP(client *http.Client, url string) string {
@@ -200,7 +201,7 @@ func probeDirectIPv6() (string, bool) {
 }
 
 // RunFullAudit executes all local native probes concurrently and posts to LumaIP /v1/client/audit.
-func RunFullAudit(backendURL string, pStatus proxy.Status) AuditReport {
+func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditReport {
 	t0 := time.Now()
 	client := proxy.BuildHTTPClient(pStatus, 4500*time.Millisecond)
 
@@ -275,9 +276,23 @@ func RunFullAudit(backendURL string, pStatus proxy.Status) AuditReport {
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("User-Agent", "LumaIP/1.0")
+		if strings.TrimSpace(authToken) != "" {
+			req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(authToken))
+		}
 		resp, err = c.Do(req)
 		if err == nil && resp.StatusCode == 200 {
 			break
+		}
+		if err == nil && (resp.StatusCode == 401 || resp.StatusCode == 403) {
+			resp.Body.Close()
+			return AuditReport{
+				OK:           false,
+				AuthRequired: true,
+				Error:        "请先使用邮箱登录或注册账号",
+				Proxy:        pStatus,
+				SyncedAt:     time.Now().Format("15:04:05"),
+				DurationMs:   time.Since(t0).Milliseconds(),
+			}
 		}
 		if resp != nil {
 			resp.Body.Close()

@@ -67,6 +67,21 @@
       aboutRepo: "项目主页",
       aboutWeb: "在线官网",
       aboutFoot: "© 2026 LumaIP · 免费开源",
+      aboutAccount: "当前登录邮箱",
+      logoutBtn: "退出登录",
+      toastLoggedOut: "已退出登录",
+      authTitle: "欢迎使用 LumaIP",
+      authSub: "首次使用请先通过邮箱注册或登录账号",
+      authTabReg: "邮箱注册",
+      authTabLogin: "已有账号登录",
+      authEmailLbl: "邮箱地址",
+      authPassLbl: "密码",
+      authPassPh: "至少 6 位密码",
+      authNickLbl: "昵称（选填）",
+      authNickPh: "留空默认使用邮箱前缀",
+      authSubmitReg: "注册并进入 LumaIP",
+      authSubmitLogin: "登录并进入 LumaIP",
+      authWorking: "正在验证...",
       clashAutoHint: "支持自动探测",
       clashFoundHint: (api) => `已自动识别 ${api.replace("http://", "")}`,
       clashApiPh: "留空自动扫描 9090 / 9097 等常见端口",
@@ -205,6 +220,21 @@
       aboutRepo: "Repository",
       aboutWeb: "Website",
       aboutFoot: "© 2026 LumaIP · Free & Open Source",
+      aboutAccount: "Signed-in Email",
+      logoutBtn: "Sign Out",
+      toastLoggedOut: "Signed out",
+      authTitle: "Welcome to LumaIP",
+      authSub: "Register or sign in with your email to continue",
+      authTabReg: "Register",
+      authTabLogin: "Sign In",
+      authEmailLbl: "Email",
+      authPassLbl: "Password",
+      authPassPh: "At least 6 characters",
+      authNickLbl: "Nickname (Optional)",
+      authNickPh: "Optional display name",
+      authSubmitReg: "Register & Continue",
+      authSubmitLogin: "Sign In & Continue",
+      authWorking: "Verifying...",
       clashAutoHint: "Auto-detect enabled",
       clashFoundHint: (api) => `Detected ${api.replace("http://", "")}`,
       clashApiPh: "Auto-scans 9090 / 9097 etc. if blank",
@@ -299,7 +329,10 @@
     check_ipv6_leak: true,
     allowed_regions: [],
     check_ai_split: false,
+    auth_token: "",
+    user_email: "",
   };
+  let authMode = "register";
   let lastReport = null;
   let lastGuard = null;
 
@@ -347,6 +380,18 @@
     setText("#lbl-about-repo", d.aboutRepo);
     setText("#lbl-about-web", d.aboutWeb);
     setText("#about-foot", d.aboutFoot);
+    setText("#lbl-about-account", d.aboutAccount);
+    setText("#btn-logout", d.logoutBtn);
+    setText("#auth-title", d.authTitle);
+    setText("#auth-sub", d.authSub);
+    setText("#auth-tab-reg", d.authTabReg);
+    setText("#auth-tab-login", d.authTabLogin);
+    setText("#lbl-auth-email", d.authEmailLbl);
+    setText("#lbl-auth-pass", d.authPassLbl);
+    setText("#lbl-auth-nick", d.authNickLbl);
+    if ($("auth-password")) $("auth-password").placeholder = d.authPassPh;
+    if ($("auth-nickname")) $("auth-nickname").placeholder = d.authNickPh;
+    if ($("btn-auth-submit")) $("btn-auth-submit").textContent = authMode === "login" ? d.authSubmitLogin : d.authSubmitReg;
     if ($("set-clash-api")) $("set-clash-api").placeholder = d.clashApiPh;
     const hintEl = $("clash-detect-hint");
     if (hintEl) {
@@ -551,6 +596,11 @@
   function renderReport(r) {
     if (!r) return;
     lastReport = r;
+    if (r.auth_required) {
+      settings.auth_token = "";
+      updateAuthGate();
+      return;
+    }
     const d = t();
 
     const sub = $("sync-status");
@@ -846,7 +896,85 @@
     }
   }
 
+  function setAuthMode(mode) {
+    authMode = mode === "login" ? "login" : "register";
+    setSegValue("seg-auth-mode", authMode);
+    $("auth-nick-wrap")?.classList.toggle("hidden", authMode === "login");
+    $("auth-error")?.classList.add("hidden");
+    const d = t();
+    if ($("btn-auth-submit")) $("btn-auth-submit").textContent = authMode === "login" ? d.authSubmitLogin : d.authSubmitReg;
+  }
+
+  function updateAuthGate() {
+    const authed = Boolean(settings.auth_token);
+    if ($("about-user-email")) $("about-user-email").textContent = settings.user_email || "--";
+    if (!authed) {
+      $("auth-view")?.classList.remove("hidden");
+      $("main-view")?.classList.add("hidden");
+      $("settings-view")?.classList.add("hidden");
+      document.querySelector(".footer")?.classList.add("hidden");
+      $("sync-status").textContent = t().authSub;
+      requestAnimationFrame(() => updateSegThumb("seg-auth-mode", true));
+    } else {
+      $("auth-view")?.classList.add("hidden");
+      if ($("settings-view")?.classList.contains("hidden")) {
+        $("main-view")?.classList.remove("hidden");
+      }
+      document.querySelector(".footer")?.classList.remove("hidden");
+    }
+  }
+
   function bindUI() {
+    $("seg-auth-mode")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      setAuthMode(btn.dataset.val);
+    });
+
+    $("auth-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = $("auth-email")?.value.trim() || "";
+      const pass = $("auth-password")?.value || "";
+      const nick = $("auth-nickname")?.value.trim() || "";
+      const errEl = $("auth-error");
+      const subBtn = $("btn-auth-submit");
+      errEl?.classList.add("hidden");
+      if (subBtn) {
+        subBtn.disabled = true;
+        subBtn.textContent = t().authWorking;
+      }
+      try {
+        const saved = authMode === "login"
+          ? await goApp()?.AuthLogin(email, pass)
+          : await goApp()?.AuthRegister(email, pass, nick);
+        if (saved && saved.auth_token) {
+          settings = saved;
+          updateAuthGate();
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = String(err || "Error");
+          errEl.classList.remove("hidden");
+        }
+      } finally {
+        if (subBtn) {
+          subBtn.disabled = false;
+          subBtn.textContent = authMode === "login" ? t().authSubmitLogin : t().authSubmitReg;
+        }
+      }
+    });
+
+    $("btn-logout")?.addEventListener("click", async () => {
+      try {
+        settings = await goApp()?.AuthLogout();
+      } catch (_) {
+        settings.auth_token = "";
+        settings.user_email = "";
+      }
+      $("btn-settings")?.classList.remove("is-active");
+      updateAuthGate();
+      showToast(t().toastLoggedOut);
+    });
     $("seg-lang")?.addEventListener("click", async (e) => {
       const btn = e.target.closest(".seg-btn");
       if (!btn) return;
@@ -1096,12 +1224,16 @@
         syncMaskIcon();
       }
       applyLanguage();
-      const prev = await goApp()?.GetLastReport();
-      if (prev && (prev.ok || prev.error)) renderReport(prev);
-      const gs = await goApp()?.GetGuardStatus();
-      if (gs) renderGuardStatus(gs);
+      updateAuthGate();
+      if (settings.auth_token) {
+        const prev = await goApp()?.GetLastReport();
+        if (prev && (prev.ok || prev.error)) renderReport(prev);
+        const gs = await goApp()?.GetGuardStatus();
+        if (gs) renderGuardStatus(gs);
+      }
     } catch (_) {
       applyLanguage();
+      updateAuthGate();
     }
   }
 

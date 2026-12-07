@@ -29,6 +29,38 @@
       </div>
     </header>
 
+    <!-- Email Auth Gate (shown when user has not registered / logged in) -->
+    <main class="content auth-shell hidden" id="auth-view">
+      <div class="auth-card card">
+        <div class="auth-hero">
+          <img class="auth-logo" src="./assets/logo.png" alt="LumaIP" />
+          <div class="auth-title" id="auth-title">欢迎使用 LumaIP</div>
+          <div class="auth-sub" id="auth-sub">首次使用请先通过邮箱注册或登录账号</div>
+        </div>
+        <div class="seg-control" id="seg-auth-mode" role="radiogroup" aria-label="登录方式">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn active" data-val="register" id="auth-tab-reg">邮箱注册</button>
+          <button type="button" class="seg-btn" data-val="login" id="auth-tab-login">已有账号登录</button>
+        </div>
+        <form class="auth-form" id="auth-form">
+          <div class="auth-field">
+            <label class="auth-lbl" for="auth-email" id="lbl-auth-email">邮箱地址</label>
+            <input class="apple-input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+          <div class="auth-field">
+            <label class="auth-lbl" for="auth-password" id="lbl-auth-pass">密码</label>
+            <input class="apple-input" id="auth-password" type="password" autocomplete="current-password" placeholder="至少 6 位密码" required />
+          </div>
+          <div class="auth-field" id="auth-nick-wrap">
+            <label class="auth-lbl" for="auth-nickname" id="lbl-auth-nick">昵称（选填）</label>
+            <input class="apple-input" id="auth-nickname" type="text" placeholder="留空默认使用邮箱前缀" />
+          </div>
+          <div class="auth-error hidden" id="auth-error"></div>
+          <button type="submit" class="primary-btn" id="btn-auth-submit">注册并进入 LumaIP</button>
+        </form>
+      </div>
+    </main>
+
     <!-- Main Dashboard -->
     <main class="content" id="main-view">
       <!-- Hero Exit IP & Health Card -->
@@ -405,6 +437,13 @@
               <div class="about-tagline" id="about-tagline">轻量跨平台代理安全与 AI 环境监测伴侣</div>
             </div>
             <div class="card list-card about-links">
+              <div class="list-row" id="about-account-row">
+                <div>
+                  <div class="row-title" id="lbl-about-account">当前登录邮箱</div>
+                  <div class="row-sub tabular" id="about-user-email">--</div>
+                </div>
+                <button type="button" class="logout-mini-btn" id="btn-logout">退出登录</button>
+              </div>
               <button type="button" class="list-row about-link-row" data-url="https://github.com/GCUSMS-AI-ProJect">
                 <span class="row-title" id="lbl-about-author">作者 GitHub</span>
                 <span class="about-link-val">GCUSMS-AI-ProJect ›</span>
