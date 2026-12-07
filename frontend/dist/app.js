@@ -79,6 +79,8 @@
       themeSystem: "跟随系统",
       themeLight: "浅色",
       themeDark: "深色",
+      langTitle: "界面语言",
+      langSub: "中英切换",
       sec15: "15 秒",
       sec30: "30 秒",
       min1: "1 分钟",
@@ -215,6 +217,8 @@
       themeSystem: "System",
       themeLight: "Light",
       themeDark: "Dark",
+      langTitle: "Language",
+      langSub: "ZH / EN switch",
       sec15: "15s",
       sec30: "30s",
       min1: "1m",
@@ -303,12 +307,6 @@
 
   function applyLanguage() {
     const d = t();
-    const isEn = settings.language === "en";
-    if ($("lang-trig-cc")) $("lang-trig-cc").textContent = isEn ? "US" : "CN";
-    if ($("lang-trig-lbl")) $("lang-trig-lbl").textContent = isEn ? "EN" : "ZH";
-    document.querySelectorAll("#lang-dd-menu .lang-dd-opt").forEach((b) => {
-      b.classList.toggle("active", b.dataset.lang === (isEn ? "en" : "zh"));
-    });
 
     const setText = (sel, val) => {
       const el = typeof sel === "string" && sel.startsWith("#") ? $(sel.slice(1)) : document.querySelector(sel);
@@ -335,6 +333,9 @@
     setText("#btn-open-web", d.openWeb);
     setText("#btn-back", d.back);
     setText(".settings-title", d.settingsTitle);
+    setText("#footer-settings-lbl", d.settingsTitle);
+    setText("#lbl-lang-title", d.langTitle);
+    setText("#lbl-lang-sub", d.langSub);
     setText("#snav-lbl-general", d.navGeneral);
     setText("#snav-lbl-guard", d.navGuard);
     setText("#snav-lbl-network", d.navNetwork);
@@ -419,9 +420,11 @@
 
     if (lastReport) renderReport(lastReport);
     if (lastGuard) renderGuardStatus(lastGuard);
+    setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
     requestAnimationFrame(() => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
   }
@@ -777,6 +780,7 @@
       requestAnimationFrame(() => {
         updateSegThumb("seg-interval", true);
         updateSegThumb("seg-theme", true);
+        updateSegThumb("seg-lang", true);
       });
     } else if (paneKey === "guard") {
       requestAnimationFrame(() => {
@@ -808,6 +812,7 @@
     $("set-backup-node").value = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
     setSegValue("seg-theme", settings.theme || "system", true);
+    setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
     setSegValue("seg-sensitivity", settings.min_health_score || 65, true);
     renderRegionChips();
     $("set-clash-api").value = settings.clash_api || "";
@@ -817,6 +822,7 @@
       updateSettingsNavIndicator(true);
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
   }
@@ -841,23 +847,17 @@
   }
 
   function bindUI() {
-    const langDd = $("lang-dd");
-    $("btn-lang")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      langDd?.classList.toggle("open");
-    });
-    $("lang-dd-menu")?.addEventListener("click", async (e) => {
-      const opt = e.target.closest("[data-lang]");
-      if (!opt) return;
-      langDd?.classList.remove("open");
-      const nextLang = opt.dataset.lang;
+    $("seg-lang")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      const nextLang = btn.dataset.val === "en" ? "en" : "zh";
+      setSegValue("seg-lang", nextLang);
       if (nextLang !== settings.language) {
         settings.language = nextLang;
         applyLanguage();
         await autoSaveSettings({ language: nextLang }, t().toastLang);
       }
     });
-    document.addEventListener("click", () => langDd?.classList.remove("open"));
 
     $("seg-interval")?.addEventListener("click", (e) => {
       const btn = e.target.closest(".seg-btn");
@@ -951,20 +951,30 @@
     });
 
     $("btn-settings")?.addEventListener("click", () => {
-      $("main-view").classList.add("hidden");
-      $("settings-view").classList.remove("hidden");
-      fillSettingsForm();
+      const inSettings = !$("settings-view").classList.contains("hidden");
+      if (inSettings) {
+        $("settings-view").classList.add("hidden");
+        $("main-view").classList.remove("hidden");
+        $("btn-settings")?.classList.remove("is-active");
+      } else {
+        $("main-view").classList.add("hidden");
+        $("settings-view").classList.remove("hidden");
+        $("btn-settings")?.classList.add("is-active");
+        fillSettingsForm();
+      }
     });
 
     window.addEventListener("resize", () => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
 
     $("btn-back")?.addEventListener("click", () => {
       $("settings-view").classList.add("hidden");
       $("main-view").classList.remove("hidden");
+      $("btn-settings")?.classList.remove("is-active");
     });
 
     $("btn-save-settings")?.addEventListener("click", async () => {
