@@ -3,17 +3,6 @@
   <h1>LumaIP</h1>
   <p><strong>轻量跨平台代理安全与 AI 网络环境监测伴侣</strong></p>
 </div>
-
----
-
-## 界面预览
-
-<div align="center">
-  <img src="docs/preview-main.png" width="320" alt="LumaIP 主界面" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/preview-defense.png" width="320" alt="LumaIP 主动防御设置" />
-</div>
-
 ---
 
 ## 核心功能
