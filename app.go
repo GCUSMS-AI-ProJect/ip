@@ -334,19 +334,6 @@ func (a *App) AuthLogout() (config.Settings, error) {
 }
 
 func (a *App) SyncNow() probes.AuditReport {
-	cfg := a.cfgStore.Get()
-	if strings.TrimSpace(cfg.AuthToken) == "" {
-		rep := probes.AuditReport{
-			OK:           false,
-			AuthRequired: true,
-			Error:        "请先使用邮箱注册或登录账号",
-		}
-		if a.ctx != nil {
-			wruntime.EventsEmit(a.ctx, "prism:report", rep)
-		}
-		return rep
-	}
-
 	a.mu.Lock()
 	if a.syncing {
 		rep := a.lastReport
@@ -360,12 +347,9 @@ func (a *App) SyncNow() probes.AuditReport {
 		wruntime.EventsEmit(a.ctx, "prism:syncing", true)
 	}
 
+	cfg := a.cfgStore.Get()
 	pStatus := proxy.Detect(cfg.ClashAPI, cfg.ClashSecret)
 	report := probes.RunFullAudit(cfg.BackendURL, cfg.AuthToken, pStatus)
-	if report.AuthRequired {
-		cfg.AuthToken = ""
-		_ = a.cfgStore.Save(cfg)
-	}
 
 	a.mu.Lock()
 	a.lastReport = report

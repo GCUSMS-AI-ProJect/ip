@@ -61,6 +61,13 @@
       navNetwork: "连接",
       navSupport: "喝咖啡",
       navAbout: "关于",
+      navAccount: "内测",
+      betaBadge: "内测通道",
+      betaActiveTitle: "已加入内测优化版",
+      betaActivePill: "已激活",
+      betaNoteTitle: "账号状态",
+      betaNoteSub: "当前已解锁内测优化通道，退出后仍可免登录使用",
+      toastBetaJoined: "已登录，欢迎加入内测优化版",
       aboutVersion: "版本 v1.0.0",
       aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
       aboutAuthor: "作者 GitHub",
@@ -70,8 +77,8 @@
       aboutAccount: "当前登录邮箱",
       logoutBtn: "退出登录",
       toastLoggedOut: "已退出登录",
-      authTitle: "欢迎使用 LumaIP",
-      authSub: "首次使用请先通过邮箱注册或登录账号",
+      authTitle: "注册 / 登录进入内测优化版",
+      authSub: "默认免登录即可使用基础功能；注册登录后可进入内测优化版本，优先体验新特性",
       authTabReg: "邮箱注册",
       authTabLogin: "已有账号登录",
       authEmailLbl: "邮箱地址",
@@ -79,8 +86,8 @@
       authPassPh: "至少 6 位密码",
       authNickLbl: "昵称（选填）",
       authNickPh: "留空默认使用邮箱前缀",
-      authSubmitReg: "注册并进入 LumaIP",
-      authSubmitLogin: "登录并进入 LumaIP",
+      authSubmitReg: "注册并加入内测版",
+      authSubmitLogin: "登录并加入内测版",
       authWorking: "正在验证...",
       clashAutoHint: "支持自动探测",
       clashFoundHint: (api) => `已自动识别 ${api.replace("http://", "")}`,
@@ -214,6 +221,13 @@
       navNetwork: "Proxy",
       navSupport: "Coffee",
       navAbout: "About",
+      navAccount: "Beta",
+      betaBadge: "Beta Access",
+      betaActiveTitle: "Beta Channel Active",
+      betaActivePill: "Active",
+      betaNoteTitle: "Account Status",
+      betaNoteSub: "Beta optimizations unlocked; core features work without sign-in",
+      toastBetaJoined: "Signed in — Beta access unlocked",
       aboutVersion: "Version v1.0.0",
       aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
       aboutAuthor: "Author GitHub",
@@ -223,8 +237,8 @@
       aboutAccount: "Signed-in Email",
       logoutBtn: "Sign Out",
       toastLoggedOut: "Signed out",
-      authTitle: "Welcome to LumaIP",
-      authSub: "Register or sign in with your email to continue",
+      authTitle: "Sign In for Beta Channel",
+      authSub: "No login needed by default. Register or sign in to unlock the Beta optimized build.",
       authTabReg: "Register",
       authTabLogin: "Sign In",
       authEmailLbl: "Email",
@@ -232,8 +246,8 @@
       authPassPh: "At least 6 characters",
       authNickLbl: "Nickname (Optional)",
       authNickPh: "Optional display name",
-      authSubmitReg: "Register & Continue",
-      authSubmitLogin: "Sign In & Continue",
+      authSubmitReg: "Register & Join Beta",
+      authSubmitLogin: "Sign In & Join Beta",
       authWorking: "Verifying...",
       clashAutoHint: "Auto-detect enabled",
       clashFoundHint: (api) => `Detected ${api.replace("http://", "")}`,
@@ -374,6 +388,12 @@
     setText("#snav-lbl-network", d.navNetwork);
     setText("#snav-lbl-support", d.navSupport);
     setText("#snav-lbl-about", d.navAbout);
+    setText("#snav-lbl-account", d.navAccount);
+    setText("#beta-badge", d.betaBadge);
+    setText("#lbl-beta-active", d.betaActiveTitle);
+    setText("#pill-beta-on", d.betaActivePill);
+    setText("#lbl-beta-note-title", d.betaNoteTitle);
+    setText("#lbl-beta-note-sub", d.betaNoteSub);
     setText("#about-version", d.aboutVersion);
     setText("#about-tagline", d.aboutTagline);
     setText("#lbl-about-author", d.aboutAuthor);
@@ -596,11 +616,6 @@
   function renderReport(r) {
     if (!r) return;
     lastReport = r;
-    if (r.auth_required) {
-      settings.auth_token = "";
-      updateAuthGate();
-      return;
-    }
     const d = t();
 
     const sub = $("sync-status");
@@ -836,6 +851,10 @@
       requestAnimationFrame(() => {
         updateSegThumb("seg-sensitivity", true);
       });
+    } else if (paneKey === "account") {
+      requestAnimationFrame(() => {
+        updateSegThumb("seg-auth-mode", true);
+      });
     }
   }
 
@@ -908,19 +927,10 @@
   function updateAuthGate() {
     const authed = Boolean(settings.auth_token);
     if ($("about-user-email")) $("about-user-email").textContent = settings.user_email || "--";
+    $("account-guest")?.classList.toggle("hidden", authed);
+    $("account-logged")?.classList.toggle("hidden", !authed);
     if (!authed) {
-      $("auth-view")?.classList.remove("hidden");
-      $("main-view")?.classList.add("hidden");
-      $("settings-view")?.classList.add("hidden");
-      document.querySelector(".footer")?.classList.add("hidden");
-      $("sync-status").textContent = t().authSub;
       requestAnimationFrame(() => updateSegThumb("seg-auth-mode", true));
-    } else {
-      $("auth-view")?.classList.add("hidden");
-      if ($("settings-view")?.classList.contains("hidden")) {
-        $("main-view")?.classList.remove("hidden");
-      }
-      document.querySelector(".footer")?.classList.remove("hidden");
     }
   }
 
@@ -950,6 +960,7 @@
         if (saved && saved.auth_token) {
           settings = saved;
           updateAuthGate();
+          showToast(t().toastBetaJoined);
         }
       } catch (err) {
         if (errEl) {
@@ -971,7 +982,6 @@
         settings.auth_token = "";
         settings.user_email = "";
       }
-      $("btn-settings")?.classList.remove("is-active");
       updateAuthGate();
       showToast(t().toastLoggedOut);
     });
@@ -1225,12 +1235,10 @@
       }
       applyLanguage();
       updateAuthGate();
-      if (settings.auth_token) {
-        const prev = await goApp()?.GetLastReport();
-        if (prev && (prev.ok || prev.error)) renderReport(prev);
-        const gs = await goApp()?.GetGuardStatus();
-        if (gs) renderGuardStatus(gs);
-      }
+      const prev = await goApp()?.GetLastReport();
+      if (prev && (prev.ok || prev.error)) renderReport(prev);
+      const gs = await goApp()?.GetGuardStatus();
+      if (gs) renderGuardStatus(gs);
     } catch (_) {
       applyLanguage();
       updateAuthGate();
