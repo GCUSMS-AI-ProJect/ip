@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"prism-mini/internal/hygiene"
 	"prism-mini/internal/proxy"
 )
 
@@ -35,6 +36,7 @@ type AuditReport struct {
 	DNSBL       map[string]any         `json:"dnsbl"`
 	Risks       []map[string]any       `json:"risks"`
 	Proxy       proxy.Status           `json:"proxy"`
+	Hygiene     hygiene.EnvAudit       `json:"hygiene"`
 	SyncedAt     string                 `json:"synced_at"`
 	DurationMs   int64                  `json:"duration_ms"`
 	Error        string                 `json:"error,omitempty"`
@@ -330,6 +332,8 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 	report.IPv6LeakIP = ipv6IP
 	report.IPv6Leaking = ipv6Leaking && ipv6IP != "" && ipv6IP != report.ExitIP
 	report.Proxy = pStatus
+	exitTZ, _ := report.Geo["timezone"].(string)
+	report.Hygiene = hygiene.Inspect(pStatus, exitTZ)
 	report.SyncedAt = time.Now().Format("15:04:05")
 	report.DurationMs = time.Since(t0).Milliseconds()
 	return report

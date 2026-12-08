@@ -25,6 +25,10 @@ type Settings struct {
 	CheckIPv6Leak   bool     `json:"check_ipv6_leak"`
 	AllowedRegions  []string `json:"allowed_regions"` // empty = any region
 	CheckAISplit    bool     `json:"check_ai_split"`
+	CheckLocalDNS   bool     `json:"check_local_dns"`
+	AutoFlushDNS    bool     `json:"auto_flush_dns"`
+	CheckEnvProxy   bool     `json:"check_env_proxy"`
+	CheckTimezone   bool     `json:"check_timezone"`
 	AuthToken       string   `json:"auth_token"`
 	UserEmail       string   `json:"user_email"`
 }
@@ -44,6 +48,10 @@ func DefaultSettings() Settings {
 		CheckIPv6Leak:   true,
 		AllowedRegions:  []string{},
 		CheckAISplit:    false,
+		CheckLocalDNS:   true,
+		AutoFlushDNS:    true,
+		CheckEnvProxy:   false,
+		CheckTimezone:   false,
 	}
 }
 

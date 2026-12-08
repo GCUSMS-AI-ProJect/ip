@@ -209,6 +209,21 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 		}
 	}
 
+	// 9. Optional local NIC DNS hygiene check
+	if cfg.CheckLocalDNS && r.Hygiene.DomesticDNS && r.Hygiene.DNSNote != "" {
+		triggers = append(triggers, fmt.Sprintf("本机网卡存在国内/本地 DNS (%s)，部分应用可能绕过代理泄露", r.Hygiene.DNSNote))
+	}
+
+	// 10. Optional terminal / CLI bypass check
+	if cfg.CheckEnvProxy && r.Hygiene.EnvProxyMissing {
+		triggers = append(triggers, "当前仅开系统代理且未配置终端环境变量，终端 / IDE 可能直连泄露")
+	}
+
+	// 11. Optional timezone consistency check
+	if cfg.CheckTimezone && r.Hygiene.TimezoneMismatch && r.Hygiene.ExitTZ != "" {
+		triggers = append(triggers, fmt.Sprintf("系统时区 (%s) 与出口时区 (%s) 不一致", r.Hygiene.SystemTZ, r.Hygiene.ExitTZ))
+	}
+
 	st.Triggers = triggers
 	if critical {
 		st.Level = "critical"

@@ -19,12 +19,18 @@ import (
 	"prism-mini/internal/config"
 	"prism-mini/internal/guard"
 	"prism-mini/internal/hotkey"
+	"prism-mini/internal/hygiene"
 	"prism-mini/internal/probes"
 	"prism-mini/internal/proxy"
 	"prism-mini/internal/tray"
 )
 
-const AppVersion = "1.1.0"
+const AppVersion = "1.2.0"
+
+type PureNodeResult struct {
+	Node      string `json:"node"`
+	LatencyMs int    `json:"latency_ms"`
+}
 
 type ClashNodeList struct {
 	Ready bool     `json:"ready"`
@@ -226,12 +232,45 @@ func (a *App) SelectClashNode(node string) (string, error) {
 	if err := ctrl.SwitchNode(grp.Name, node); err != nil {
 		return "", err
 	}
+	if cfg.AutoFlushDNS {
+		_ = hygiene.FlushDNSCache()
+	}
 	a.guardEng.RecordEvent("info", "已手动切换节点至 "+node)
 	go func() {
 		time.Sleep(1200 * time.Millisecond)
 		a.SyncNow()
 	}()
 	return node, nil
+}
+
+func (a *App) FlushDNSCacheNow() error {
+	if err := hygiene.FlushDNSCache(); err != nil {
+		return err
+	}
+	a.guardEng.RecordEvent("info", "已手动清理本机 DNS 解析缓存")
+	return nil
+}
+
+func (a *App) PickPurestClashNode() (PureNodeResult, error) {
+	cfg := a.cfgStore.Get()
+	api, sec := a.effectiveClash(cfg)
+	if api == "" {
+		return PureNodeResult{}, errors.New("未检测到 Clash / Mihomo 控制器")
+	}
+	ctrl := clash.New(api, sec)
+	node, ms, err := ctrl.PickPurestNode()
+	if err != nil {
+		return PureNodeResult{}, err
+	}
+	if cfg.AutoFlushDNS {
+		_ = hygiene.FlushDNSCache()
+	}
+	a.guardEng.RecordEvent("info", fmt.Sprintf("已自动优选最纯净节点: %s (%dms)", node, ms))
+	go func() {
+		time.Sleep(1200 * time.Millisecond)
+		a.SyncNow()
+	}()
+	return PureNodeResult{Node: node, LatencyMs: ms}, nil
 }
 
 func (a *App) CheckForUpdate() UpdateInfo {
@@ -391,6 +430,9 @@ func (a *App) SwitchSafeNodeNow() (string, error) {
 	node, err := ctrl.SwitchToSafeNode(cfg.BackupNode)
 	if err != nil {
 		return "", err
+	}
+	if cfg.AutoFlushDNS {
+		_ = hygiene.FlushDNSCache()
 	}
 	go func() {
 		time.Sleep(1500 * time.Millisecond)

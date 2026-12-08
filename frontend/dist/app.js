@@ -68,7 +68,7 @@
       betaNoteTitle: "账号状态",
       betaNoteSub: "当前已解锁内测优化通道，退出后仍可免登录使用",
       toastBetaJoined: "已登录，欢迎加入内测优化版",
-      aboutVersion: "版本 v1.1.0",
+      aboutVersion: "版本 v1.2.0",
       aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
       aboutAuthor: "作者 GitHub",
       aboutRepo: "项目主页",
@@ -165,6 +165,20 @@
       historyEmpty: "暂无异常或线路变动记录",
       pickNode: "选择节点 ▾",
       quickSwitchHead: "快速切换 Clash 节点",
+      pickPurest: "✨ 一键优选",
+      pickingPurest: "正在测速优选...",
+      toastPurestOk: (n, ms) => `已优选 ${n} (${ms}ms)`,
+      hygieneHead: "环境纯净度维护（可选）",
+      flushDnsBtn: "立即清 DNS",
+      toastDnsFlushed: "本机 DNS 缓存已清理",
+      localDnsTitle: "本机网卡 DNS 巡检",
+      localDnsSub: "检测活跃网卡是否残留 114 / 223 / 本地路由器 DNS",
+      autoFlushTitle: "换节点自动清 DNS 缓存",
+      autoFlushSub: "切换 Clash 节点后自动刷新系统 DNS，避免旧 IP 残留",
+      envProxyTitle: "终端绕过代理检测",
+      envProxySub: "非 TUN 模式下提醒终端 / IDE 未配置代理环境变量",
+      checkTzTitle: "时区一致性校验",
+      checkTzSub: "系统时区与出口地区时区不一致时温和提醒（防强风控）",
       noClashNodes: "未检测到 Clash 节点列表",
       updateLabel: "检查更新",
       updateClick: "点击检查 ›",
@@ -242,7 +256,7 @@
       betaNoteTitle: "Account Status",
       betaNoteSub: "Beta optimizations unlocked; core features work without sign-in",
       toastBetaJoined: "Signed in — Beta access unlocked",
-      aboutVersion: "Version v1.1.0",
+      aboutVersion: "Version v1.2.0",
       aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
       aboutAuthor: "Author GitHub",
       aboutRepo: "Repository",
@@ -339,6 +353,20 @@
       historyEmpty: "No alerts or IP changes yet",
       pickNode: "Pick Node ▾",
       quickSwitchHead: "Switch Clash Node",
+      pickPurest: "✨ Auto Pick",
+      pickingPurest: "Testing nodes...",
+      toastPurestOk: (n, ms) => `Selected ${n} (${ms}ms)`,
+      hygieneHead: "IP Purity Hygiene (Optional)",
+      flushDnsBtn: "Flush DNS",
+      toastDnsFlushed: "Local DNS cache flushed",
+      localDnsTitle: "Local NIC DNS Audit",
+      localDnsSub: "Detect domestic/router DNS left on active adapters",
+      autoFlushTitle: "Auto Flush DNS on Switch",
+      autoFlushSub: "Clear stale OS DNS cache automatically after switching nodes",
+      envProxyTitle: "Terminal Bypass Check",
+      envProxySub: "Warn if CLI/IDE proxy env vars are unset in non-TUN mode",
+      checkTzTitle: "Timezone Alignment Check",
+      checkTzSub: "Alert if system timezone differs from exit IP timezone",
       noClashNodes: "No Clash nodes detected",
       updateLabel: "Check Updates",
       updateClick: "Check ›",
@@ -371,6 +399,10 @@
     check_ipv6_leak: true,
     allowed_regions: [],
     check_ai_split: false,
+    check_local_dns: true,
+    auto_flush_dns: true,
+    check_env_proxy: false,
+    check_timezone: false,
     auth_token: "",
     user_email: "",
   };
@@ -435,6 +467,17 @@
     setText("#btn-clear-history", d.historyClear);
     setText("#btn-pick-backup", d.pickNode);
     setText("#node-pop-head", d.quickSwitchHead);
+    setText("#btn-pick-purest", d.pickPurest);
+    setText("#lbl-hygiene-head", d.hygieneHead);
+    setText("#btn-flush-dns", d.flushDnsBtn);
+    setText("#lbl-localdns-title", d.localDnsTitle);
+    setText("#lbl-localdns-sub", d.localDnsSub);
+    setText("#lbl-autoflush-title", d.autoFlushTitle);
+    setText("#lbl-autoflush-sub", d.autoFlushSub);
+    setText("#lbl-envproxy-title", d.envProxyTitle);
+    setText("#lbl-envproxy-sub", d.envProxySub);
+    setText("#lbl-checktz-title", d.checkTzTitle);
+    setText("#lbl-checktz-sub", d.checkTzSub);
     setText("#about-foot", d.aboutFoot);
     setText("#lbl-about-account", d.aboutAccount);
     setText("#btn-logout", d.logoutBtn);
@@ -918,6 +961,10 @@
     $("set-autoswitch").checked = Boolean(settings.auto_switch_node);
     if ($("set-ipv6leak")) $("set-ipv6leak").checked = settings.check_ipv6_leak !== false;
     if ($("set-aisplit")) $("set-aisplit").checked = Boolean(settings.check_ai_split);
+    if ($("set-localdns")) $("set-localdns").checked = settings.check_local_dns !== false;
+    if ($("set-autoflush")) $("set-autoflush").checked = settings.auto_flush_dns !== false;
+    if ($("set-envproxy")) $("set-envproxy").checked = Boolean(settings.check_env_proxy);
+    if ($("set-checktz")) $("set-checktz").checked = Boolean(settings.check_timezone);
     $("set-backup-node").value = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
     setSegValue("seg-theme", settings.theme || "system", true);
@@ -1098,6 +1145,27 @@
     $("set-aisplit")?.addEventListener("change", (e) => {
       autoSaveSettings({ check_ai_split: Boolean(e.target.checked) });
     });
+    $("set-localdns")?.addEventListener("change", (e) => {
+      autoSaveSettings({ check_local_dns: Boolean(e.target.checked) });
+    });
+    $("set-autoflush")?.addEventListener("change", (e) => {
+      autoSaveSettings({ auto_flush_dns: Boolean(e.target.checked) });
+    });
+    $("set-envproxy")?.addEventListener("change", (e) => {
+      autoSaveSettings({ check_env_proxy: Boolean(e.target.checked) });
+    });
+    $("set-checktz")?.addEventListener("change", (e) => {
+      autoSaveSettings({ check_timezone: Boolean(e.target.checked) });
+    });
+    $("btn-flush-dns")?.addEventListener("click", async () => {
+      try {
+        await goApp()?.FlushDNSCacheNow();
+        showToast(t().toastDnsFlushed);
+        loadDefenseHistory();
+      } catch (err) {
+        showToast(String(err || "Error"));
+      }
+    });
 
     $("btn-sync")?.addEventListener("click", () => goApp()?.SyncNow());
 
@@ -1210,6 +1278,22 @@
         listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
       }
     });
+    $("btn-pick-purest")?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const btn = $("btn-pick-purest");
+      if (btn) { btn.disabled = true; btn.textContent = t().pickingPurest; }
+      try {
+        const res = await goApp()?.PickPurestClashNode();
+        nodePop?.classList.add("hidden");
+        proxyWrap?.classList.remove("open");
+        if (res?.node) showToast(t().toastPurestOk(res.node, res.latency_ms || 0));
+      } catch (err) {
+        showToast(String(err || "Error"));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = t().pickPurest; }
+      }
+    });
+
     $("node-pop-list")?.addEventListener("click", async (e) => {
       const btn = e.target.closest(".node-opt");
       if (!btn) return;

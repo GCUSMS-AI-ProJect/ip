@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -176,4 +177,87 @@ func (c *Controller) CloseAllConnections() error {
 		return fmt.Errorf("熔断连接失败 (HTTP %d)", resp.StatusCode)
 	}
 	return nil
+}
+
+// TestNodeDelay queries Clash/Mihomo native delay API for a specific node against targetURL (non-disruptive).
+func (c *Controller) TestNodeDelay(nodeName, targetURL string, timeoutMs int) int {
+	path := fmt.Sprintf("/proxies/%s/delay?timeout=%d&url=%s", url.PathEscape(nodeName), timeoutMs, url.QueryEscape(targetURL))
+	resp, err := c.doReq("GET", path, nil)
+	if err != nil {
+		return 0
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return 0
+	}
+	var out struct {
+		Delay int `json:"delay"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return 0
+	}
+	return out.Delay
+}
+
+func isLikelyRestrictedOrMetaNode(name string) bool {
+	low := strings.ToLower(name)
+	for _, kw := range []string{"剩余", "到期", "官网", "流量", "重置", "香港", "澳门", "中国", "回国", "直连", " hk", "hk ", "hong kong", "macau", "自动选择", "故障转移", "负载均衡"} {
+		if strings.Contains(low, kw) {
+			return true
+		}
+	}
+	return false
+}
+
+// PickPurestNode concurrently probes candidate overseas nodes against Claude & ChatGPT
+// via Clash's non-disruptive delay API, picks the fastest reachable clean node, and switches to it.
+func (c *Controller) PickPurestNode() (string, int, error) {
+	grp, err := c.GetPrimaryGroup()
+	if err != nil {
+		return "", 0, err
+	}
+	var cands []string
+	for _, n := range grp.Nodes {
+		if !isLikelyRestrictedOrMetaNode(n) {
+			cands = append(cands, n)
+		}
+	}
+	if len(cands) == 0 {
+		cands = grp.Nodes
+	}
+	if len(cands) > 12 {
+		cands = cands[:12]
+	}
+
+	type probeRes struct {
+		name  string
+		delay int
+	}
+	results := make([]probeRes, len(cands))
+	var wg sync.WaitGroup
+	for i, n := range cands {
+		wg.Add(1)
+		go func(idx int, node string) {
+			defer wg.Done()
+			d := c.TestNodeDelay(node, "https://claude.ai/favicon.ico", 2200)
+			if d > 0 {
+				results[idx] = probeRes{name: node, delay: d}
+			}
+		}(i, n)
+	}
+	wg.Wait()
+
+	best := probeRes{}
+	for _, r := range results {
+		if r.delay > 0 && (best.delay == 0 || r.delay < best.delay) {
+			best = r
+		}
+	}
+	if best.name == "" {
+		return "", 0, fmt.Errorf("未找到可直达 AI 的可用海外节点")
+	}
+	if err := c.SwitchNode(grp.Name, best.name); err != nil {
+		return "", 0, err
+	}
+	return best.name, best.delay, nil
 }

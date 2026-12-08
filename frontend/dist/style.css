@@ -550,12 +550,38 @@ html, body {
 }
 
 .node-pop-head {
-  padding: 7px 11px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px 6px;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--muted);
   border-bottom: 1px solid var(--border);
   background: rgba(142, 142, 147, 0.05);
+}
+
+.purest-btn {
+  border: 1px solid rgba(10, 132, 255, 0.3);
+  background: rgba(10, 132, 255, 0.12);
+  color: var(--blue);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.18s var(--spring), background 0.16s ease;
+}
+
+.purest-btn:hover {
+  background: rgba(10, 132, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.purest-btn:active {
+  transform: scale(0.94);
 }
 
 .node-pop-list {

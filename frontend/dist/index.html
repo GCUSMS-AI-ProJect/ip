@@ -79,7 +79,10 @@
             </button>
           </div>
           <div class="node-popover hidden" id="node-popover">
-            <div class="node-pop-head" id="node-pop-head">快速切换节点</div>
+            <div class="node-pop-head">
+              <span id="node-pop-head">快速切换节点</span>
+              <button type="button" class="purest-btn" id="btn-pick-purest">✨ 一键优选</button>
+            </div>
             <div class="node-pop-list" id="node-pop-list"></div>
           </div>
         </div>
@@ -372,6 +375,53 @@
                 </div>
               </div>
 
+              <div class="card list-card" id="guard-card-hygiene">
+                <div class="card-head-row">
+                  <span class="card-head-title" id="lbl-hygiene-head">环境纯净度维护（可选）</span>
+                  <button type="button" class="text-btn hist-clear-btn" id="btn-flush-dns">立即清 DNS</button>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-localdns-title">本机网卡 DNS 巡检</div>
+                    <div class="row-sub" id="lbl-localdns-sub">检测活跃网卡是否残留 114 / 223 / 本地路由器 DNS</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-localdns" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-autoflush-title">换节点自动清 DNS 缓存</div>
+                    <div class="row-sub" id="lbl-autoflush-sub">切换 Clash 节点后自动刷新系统 DNS，避免旧 IP 残留</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-autoflush" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-envproxy-title">终端绕过代理检测</div>
+                    <div class="row-sub" id="lbl-envproxy-sub">非 TUN 模式下提醒终端 / IDE 未配置代理环境变量</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-envproxy" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-checktz-title">时区一致性校验</div>
+                    <div class="row-sub" id="lbl-checktz-sub">系统时区与出口地区时区不一致时温和提醒（防强风控）</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-checktz" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
               <div class="card list-card" id="guard-history-card">
                 <div class="card-head-row">
                   <span class="card-head-title" id="lbl-history-title">最近变动记录</span>
@@ -431,7 +481,7 @@
             <div class="about-hero">
               <img class="about-logo" src="./assets/logo.png" alt="LumaIP" />
               <div class="about-name">LumaIP</div>
-              <div class="about-version tabular" id="about-version">版本 v1.1.0</div>
+              <div class="about-version tabular" id="about-version">版本 v1.2.0</div>
               <div class="about-tagline" id="about-tagline">轻量跨平台代理安全与 AI 环境监测伴侣</div>
             </div>
             <div class="card list-card about-links">
