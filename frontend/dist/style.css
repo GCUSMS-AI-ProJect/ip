@@ -380,6 +380,133 @@ html, body {
   font-weight: 500;
 }
 
+.geo-chip.is-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3.5px 8px;
+}
+
+.geo-chip.is-good {
+  background: rgba(52, 199, 89, 0.13);
+  border-color: rgba(52, 199, 89, 0.28);
+  color: var(--green);
+}
+
+.geo-chip.is-blue {
+  background: rgba(10, 132, 255, 0.13);
+  border-color: rgba(10, 132, 255, 0.28);
+  color: var(--blue);
+}
+
+.geo-chip.is-warn {
+  background: rgba(255, 159, 10, 0.14);
+  border-color: rgba(255, 159, 10, 0.3);
+  color: var(--orange);
+}
+
+.geo-chip.is-bad {
+  background: rgba(255, 69, 58, 0.14);
+  border-color: rgba(255, 69, 58, 0.3);
+  color: var(--red);
+}
+
+.score-orb-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.score-orb {
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.score-orb:active {
+  transform: scale(0.95);
+}
+
+.score-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 244px;
+  z-index: 420;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: var(--card-shadow), 0 12px 28px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  overflow: hidden;
+  animation: paneSlideIn 0.2s var(--spring);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .score-popover {
+    background: rgba(38, 38, 42, 0.96);
+    border-color: rgba(255, 255, 255, 0.11);
+    box-shadow: var(--card-shadow), 0 14px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+:root[data-theme="dark"] .score-popover {
+  background: rgba(38, 38, 42, 0.96);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: var(--card-shadow), 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.score-pop-list {
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.score-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.score-pop-lbl {
+  color: var(--text);
+  min-width: 0;
+  word-break: break-word;
+}
+
+.score-pop-delta {
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.score-pop-delta.is-good { color: var(--green); }
+.score-pop-delta.is-warn { color: var(--orange); }
+.score-pop-delta.is-bad  { color: var(--red); }
+
+.list-row.is-expandable {
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.list-row.is-expandable:hover {
+  background: var(--surface-subtle);
+}
+
+.dns-detail-row {
+  padding: 6px 13px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  background: rgba(142, 142, 147, 0.04);
+  border-bottom: 1px solid var(--border);
+  line-height: 1.45;
+  word-break: break-all;
+}
+
 .flag-slot {
   display: inline-flex;
   align-items: center;

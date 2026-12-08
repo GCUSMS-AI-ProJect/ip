@@ -51,20 +51,28 @@
             </div>
             <button class="ip-display tabular" id="ip-value" title="点击复制 IP">检测中...</button>
           </div>
-          <div class="score-orb is-idle" id="score-orb" title="IP 健康度评分">
-            <svg class="orb-svg" viewBox="0 0 56 56" aria-hidden="true">
-              <circle class="orb-track" cx="28" cy="28" r="23" />
-              <circle class="orb-ring" id="orb-ring" cx="28" cy="28" r="23" stroke-dasharray="144.51" stroke-dashoffset="144.51" />
-            </svg>
-            <div class="orb-inner">
-              <span class="orb-num tabular" id="orb-num">--</span>
-              <span class="orb-label" id="orb-label">检测中</span>
+          <div class="score-orb-wrap">
+            <button type="button" class="score-orb is-idle" id="score-orb" title="点击查看评分明细">
+              <svg class="orb-svg" viewBox="0 0 56 56" aria-hidden="true">
+                <circle class="orb-track" cx="28" cy="28" r="23" />
+                <circle class="orb-ring" id="orb-ring" cx="28" cy="28" r="23" stroke-dasharray="144.51" stroke-dashoffset="144.51" />
+              </svg>
+              <div class="orb-inner">
+                <span class="orb-num tabular" id="orb-num">--</span>
+                <span class="orb-label" id="orb-label">检测中</span>
+              </div>
+            </button>
+            <div class="score-popover hidden" id="score-popover">
+              <div class="node-pop-head"><span id="score-pop-title">健康评分明细</span></div>
+              <div class="score-pop-list" id="score-pop-list"></div>
             </div>
           </div>
         </div>
         <div class="geo-tags" id="geo-tags">
           <span class="geo-chip" id="geo-loc-chip"><span class="flag-slot" id="geo-flag"></span><span id="geo-loc-text">正在识别归属地...</span></span>
           <span class="geo-chip is-asn tabular hidden" id="geo-asn-chip"></span>
+          <span class="geo-chip is-badge hidden" id="geo-type-chip"></span>
+          <span class="geo-chip is-badge hidden" id="geo-native-chip"></span>
         </div>
         <div class="proxy-pill-wrap">
           <div class="proxy-pill" id="proxy-pill">
@@ -167,10 +175,11 @@
           <span class="card-head-title" id="head-privacy-title">安全与泄露防线</span>
           <span class="section-meta" id="risk-count-meta">实时监控中</span>
         </div>
-        <div class="list-row">
+        <div class="list-row is-expandable" id="row-dns" title="点击展开全部 DNS 解析器明细">
           <span class="row-title">DNS 泄露</span>
           <span class="pill is-idle" id="val-dns">检测中</span>
         </div>
+        <div class="dns-detail-row hidden" id="dns-detail-row"></div>
         <div class="list-row">
           <span class="row-title">UDP / STUN 泄露</span>
           <span class="pill is-idle" id="val-udp">检测中</span>
@@ -178,6 +187,10 @@
         <div class="list-row">
           <span class="row-title">IPv6 偷跑</span>
           <span class="pill is-idle" id="val-ipv6">检测中</span>
+        </div>
+        <div class="list-row">
+          <span class="row-title">代理头泄露</span>
+          <span class="pill is-idle" id="val-proxyhdr">检测中</span>
         </div>
         <div class="list-row">
           <span class="row-title">DNSBL 黑名单</span>
@@ -420,6 +433,26 @@
                     <span class="slider"></span>
                   </label>
                 </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-proxyhdr-title">透明代理头泄露检测</div>
+                    <div class="row-sub" id="lbl-proxyhdr-sub">发现代理透传 Via / Forwarded 暴露真实地址时提醒</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-check-proxyhdr" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-row">
+                  <div>
+                    <div class="row-title" id="lbl-strictnative-title">拒绝机房 / 广播 IP（高纯净）</div>
+                    <div class="row-sub" id="lbl-strictnative-sub">仅推荐原生住宅/商宽 IP，检测到机房或广播 IP 时提醒</div>
+                  </div>
+                  <label class="apple-switch">
+                    <input type="checkbox" id="set-strict-native" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
               </div>
 
               <div class="card list-card" id="guard-history-card">
@@ -481,7 +514,7 @@
             <div class="about-hero">
               <img class="about-logo" src="./assets/logo.png" alt="LumaIP" />
               <div class="about-name">LumaIP</div>
-              <div class="about-version tabular" id="about-version">版本 v1.2.0</div>
+              <div class="about-version tabular" id="about-version">版本 v1.3.0</div>
               <div class="about-tagline" id="about-tagline">轻量跨平台代理安全与 AI 环境监测伴侣</div>
             </div>
             <div class="card list-card about-links">

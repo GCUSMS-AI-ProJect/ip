@@ -33,8 +33,10 @@ type AuditReport struct {
 	Leaks       map[string]any         `json:"leaks"`
 	Env         map[string]any         `json:"env"`
 	Platforms   map[string]any         `json:"platforms"`
-	DNSBL       map[string]any         `json:"dnsbl"`
-	Risks       []map[string]any       `json:"risks"`
+	DNSBL          map[string]any         `json:"dnsbl"`
+	IPProfile      map[string]any         `json:"ip_profile"`
+	ScoreBreakdown []map[string]any       `json:"score_breakdown"`
+	Risks          []map[string]any       `json:"risks"`
 	Proxy       proxy.Status           `json:"proxy"`
 	Hygiene     hygiene.EnvAudit       `json:"hygiene"`
 	SyncedAt     string                 `json:"synced_at"`

@@ -42,6 +42,9 @@
       ipv6Leak: "IPv6 偷跑",
       ipv6Off: "已关闭",
       ipv6Leaking: "偷跑",
+      proxyHdrLeak: "代理头泄露",
+      proxyHdrClean: "无泄露",
+      proxyHdrBad: "存在泄露",
       dnsbl: "DNSBL 黑名单",
       domesticExit: "国内分流出口",
       leakingCross: "存在跨区泄露",
@@ -68,7 +71,7 @@
       betaNoteTitle: "账号状态",
       betaNoteSub: "当前已解锁内测优化通道，退出后仍可免登录使用",
       toastBetaJoined: "已登录，欢迎加入内测优化版",
-      aboutVersion: "版本 v1.2.0",
+      aboutVersion: "版本 v1.3.0",
       aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
       aboutAuthor: "作者 GitHub",
       aboutRepo: "项目主页",
@@ -179,6 +182,19 @@
       envProxySub: "非 TUN 模式下提醒终端 / IDE 未配置代理环境变量",
       checkTzTitle: "时区一致性校验",
       checkTzSub: "系统时区与出口地区时区不一致时温和提醒（防强风控）",
+      proxyHdrTitle: "透明代理头泄露检测",
+      proxyHdrSub: "发现代理透传 Via / Forwarded 暴露真实地址时提醒",
+      strictNativeTitle: "拒绝机房 / 广播 IP（高纯净）",
+      strictNativeSub: "仅推荐原生住宅/商宽 IP，检测到机房或广播 IP 时提醒",
+      scorePopTitle: "健康评分明细",
+      scoreNoBreakdown: "暂无评分拆解明细",
+      dnsDetailEmpty: "未探测到具体 DNS 解析器地址",
+      typeRes: "住宅家宽",
+      typeIsp: "商宽 ISP",
+      typeDc: "机房 IDC",
+      typeProxy: "代理节点",
+      nativeIp: "原生 IP",
+      broadcastIp: "广播 IP",
       noClashNodes: "未检测到 Clash 节点列表",
       updateLabel: "检查更新",
       updateClick: "点击检查 ›",
@@ -230,6 +246,9 @@
       ipv6Leak: "IPv6 Leak",
       ipv6Off: "Disabled",
       ipv6Leaking: "Leaking",
+      proxyHdrLeak: "Proxy Header",
+      proxyHdrClean: "Clean",
+      proxyHdrBad: "Leaking",
       dnsbl: "DNSBL Blacklist",
       domesticExit: "Domestic Exit",
       leakingCross: "Cross-Region Leak",
@@ -256,7 +275,7 @@
       betaNoteTitle: "Account Status",
       betaNoteSub: "Beta optimizations unlocked; core features work without sign-in",
       toastBetaJoined: "Signed in — Beta access unlocked",
-      aboutVersion: "Version v1.2.0",
+      aboutVersion: "Version v1.3.0",
       aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
       aboutAuthor: "Author GitHub",
       aboutRepo: "Repository",
@@ -367,6 +386,19 @@
       envProxySub: "Warn if CLI/IDE proxy env vars are unset in non-TUN mode",
       checkTzTitle: "Timezone Alignment Check",
       checkTzSub: "Alert if system timezone differs from exit IP timezone",
+      proxyHdrTitle: "Proxy Header Leak Check",
+      proxyHdrSub: "Alert if proxy leaks Via / Forwarded headers",
+      strictNativeTitle: "Native Residential Only",
+      strictNativeSub: "Warn if exit IP is datacenter (IDC) or broadcast IP",
+      scorePopTitle: "Score Breakdown",
+      scoreNoBreakdown: "No breakdown data yet",
+      dnsDetailEmpty: "No DNS resolver IPs detected",
+      typeRes: "Residential",
+      typeIsp: "ISP",
+      typeDc: "Datacenter",
+      typeProxy: "Proxy",
+      nativeIp: "Native IP",
+      broadcastIp: "Broadcast IP",
       noClashNodes: "No Clash nodes detected",
       updateLabel: "Check Updates",
       updateClick: "Check ›",
@@ -403,6 +435,8 @@
     auto_flush_dns: true,
     check_env_proxy: false,
     check_timezone: false,
+    strict_native_ip: false,
+    check_proxy_header: true,
     auth_token: "",
     user_email: "",
   };
@@ -478,6 +512,11 @@
     setText("#lbl-envproxy-sub", d.envProxySub);
     setText("#lbl-checktz-title", d.checkTzTitle);
     setText("#lbl-checktz-sub", d.checkTzSub);
+    setText("#lbl-proxyhdr-title", d.proxyHdrTitle);
+    setText("#lbl-proxyhdr-sub", d.proxyHdrSub);
+    setText("#lbl-strictnative-title", d.strictNativeTitle);
+    setText("#lbl-strictnative-sub", d.strictNativeSub);
+    setText("#score-pop-title", d.scorePopTitle);
     setText("#about-foot", d.aboutFoot);
     setText("#lbl-about-account", d.aboutAccount);
     setText("#btn-logout", d.logoutBtn);
@@ -507,8 +546,9 @@
     if (privTitles[0]) privTitles[0].textContent = d.dnsLeak;
     if (privTitles[1]) privTitles[1].textContent = d.udpLeak;
     if (privTitles[2]) privTitles[2].textContent = d.ipv6Leak;
-    if (privTitles[3]) privTitles[3].textContent = d.dnsbl;
-    if (privTitles[4]) privTitles[4].textContent = d.domesticExit;
+    if (privTitles[3]) privTitles[3].textContent = d.proxyHdrLeak;
+    if (privTitles[4]) privTitles[4].textContent = d.dnsbl;
+    if (privTitles[5]) privTitles[5].textContent = d.domesticExit;
 
     // Settings view texts
     const genCard = document.querySelector("#spane-general .list-card");
@@ -744,6 +784,52 @@
       }
     }
 
+    // IP Type & Native/Broadcast micro-badges
+    const prof = r.ip_profile || {};
+    const typeEl = $("geo-type-chip");
+    if (typeEl) {
+      const tMap = {
+        residential: [d.typeRes, "is-good"],
+        isp: [d.typeIsp, "is-blue"],
+        datacenter: [d.typeDc, ""],
+        proxy: [d.typeProxy, "is-bad"],
+      };
+      const pair = tMap[prof.ip_type];
+      if (pair) {
+        typeEl.textContent = pair[0];
+        typeEl.className = `geo-chip is-badge ${pair[1]}`.trim();
+      } else {
+        typeEl.classList.add("hidden");
+      }
+    }
+    const natEl = $("geo-native-chip");
+    if (natEl) {
+      if (typeof prof.is_native === "boolean") {
+        natEl.textContent = prof.is_native ? d.nativeIp : d.broadcastIp;
+        natEl.className = `geo-chip is-badge ${prof.is_native ? "is-good" : "is-warn"}`;
+      } else {
+        natEl.classList.add("hidden");
+      }
+    }
+
+    // Score Breakdown Popover items
+    const bdList = $("score-pop-list");
+    if (bdList) {
+      const items = r.score_breakdown || [];
+      if (items.length) {
+        bdList.innerHTML = items
+          .map((it) => {
+            const delta = Number(it.delta || 0);
+            const deltaTxt = delta < 0 ? `${delta}` : "✓";
+            const cls = it.level === "bad" ? "is-bad" : it.level === "warn" ? "is-warn" : "is-good";
+            return `<div class="score-pop-item"><span class="score-pop-lbl">${it.label || ""}</span><span class="score-pop-delta tabular ${cls}">${deltaTxt}</span></div>`;
+          })
+          .join("");
+      } else {
+        bdList.innerHTML = `<div class="hist-empty">${d.scoreNoBreakdown}</div>`;
+      }
+    }
+
     const score = Math.max(0, Math.min(100, Number(r.health_score ?? 0)));
     const orb = $("score-orb");
     const ring = $("orb-ring");
@@ -786,6 +872,18 @@
       setPill("val-dns", d.noResolver, "is-idle");
     }
 
+    const dnsDetail = $("dns-detail-row");
+    if (dnsDetail) {
+      const resolvers = leaks.dns_resolvers || [];
+      if (resolvers.length) {
+        dnsDetail.textContent = resolvers
+          .map((x) => `${maskIp(x.ip)} (${x.country_code || "?"}${x.isp && x.isp !== "-" ? " · " + x.isp : ""})`)
+          .join("  |  ");
+      } else {
+        dnsDetail.textContent = d.dnsDetailEmpty;
+      }
+    }
+
     if (leaks.webrtc) {
       setPill("val-udp", `${d.leakPrefix} ${(leaks.webrtc_leaked_ips || [])[0] || ""}`.trim(), "is-bad");
     } else {
@@ -798,6 +896,12 @@
       setPill("val-ipv6", `${d.ipv6Leaking} ${maskIp(r.ipv6_leak_ip)}`.trim(), "is-bad");
     } else {
       setPill("val-ipv6", d.noLeak, "is-good");
+    }
+
+    if (prof.proxy_header_leak) {
+      setPill("val-proxyhdr", d.proxyHdrBad, "is-bad");
+    } else {
+      setPill("val-proxyhdr", d.proxyHdrClean, "is-good");
     }
 
     const dnsbl = r.dnsbl || {};
@@ -965,6 +1069,8 @@
     if ($("set-autoflush")) $("set-autoflush").checked = settings.auto_flush_dns !== false;
     if ($("set-envproxy")) $("set-envproxy").checked = Boolean(settings.check_env_proxy);
     if ($("set-checktz")) $("set-checktz").checked = Boolean(settings.check_timezone);
+    if ($("set-check-proxyhdr")) $("set-check-proxyhdr").checked = settings.check_proxy_header !== false;
+    if ($("set-strict-native")) $("set-strict-native").checked = Boolean(settings.strict_native_ip);
     $("set-backup-node").value = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
     setSegValue("seg-theme", settings.theme || "system", true);
@@ -1156,6 +1262,21 @@
     });
     $("set-checktz")?.addEventListener("change", (e) => {
       autoSaveSettings({ check_timezone: Boolean(e.target.checked) });
+    });
+    $("set-check-proxyhdr")?.addEventListener("change", (e) => {
+      autoSaveSettings({ check_proxy_header: Boolean(e.target.checked) });
+    });
+    $("set-strict-native")?.addEventListener("change", (e) => {
+      autoSaveSettings({ strict_native_ip: Boolean(e.target.checked) });
+    });
+
+    const scorePop = $("score-popover");
+    $("score-orb")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      scorePop?.classList.toggle("hidden");
+    });
+    $("row-dns")?.addEventListener("click", () => {
+      $("dns-detail-row")?.classList.toggle("hidden");
     });
     $("btn-flush-dns")?.addEventListener("click", async () => {
       try {
@@ -1351,10 +1472,17 @@
       if (!e.target.closest(".backup-picker-row")) {
         bPop?.classList.add("hidden");
       }
+      if (!e.target.closest(".score-orb-wrap")) {
+        scorePop?.classList.add("hidden");
+      }
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if (scorePop && !scorePop.classList.contains("hidden")) {
+        scorePop.classList.add("hidden");
+        return;
+      }
       if (nodePop && !nodePop.classList.contains("hidden")) {
         nodePop.classList.add("hidden");
         proxyWrap?.classList.remove("open");

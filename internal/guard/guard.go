@@ -224,6 +224,23 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 		triggers = append(triggers, fmt.Sprintf("系统时区 (%s) 与出口时区 (%s) 不一致", r.Hygiene.SystemTZ, r.Hygiene.ExitTZ))
 	}
 
+	// 12. Transparent proxy header leak check
+	if cfg.CheckProxyHdr && r.IPProfile != nil {
+		if leaked, ok := r.IPProfile["proxy_header_leak"].(bool); ok && leaked {
+			critical = true
+			triggers = append(triggers, "检测到透明代理头泄露（Via / Forwarded），可能暴露真实 IP")
+		}
+	}
+
+	// 13. Optional strict native residential/ISP mode
+	if cfg.StrictNativeIP && r.IPProfile != nil {
+		ipType := strings.TrimSpace(fmt.Sprint(r.IPProfile["ip_type"]))
+		isNative, hasNative := r.IPProfile["is_native"].(bool)
+		if ipType == "datacenter" || ipType == "proxy" || (hasNative && !isNative) {
+			triggers = append(triggers, "高纯净模式提醒：当前出口为机房或广播 IP，建议切换原生住宅/商宽节点")
+		}
+	}
+
 	st.Triggers = triggers
 	if critical {
 		st.Level = "critical"

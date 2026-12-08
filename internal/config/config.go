@@ -29,6 +29,8 @@ type Settings struct {
 	AutoFlushDNS    bool     `json:"auto_flush_dns"`
 	CheckEnvProxy   bool     `json:"check_env_proxy"`
 	CheckTimezone   bool     `json:"check_timezone"`
+	StrictNativeIP  bool     `json:"strict_native_ip"`
+	CheckProxyHdr   bool     `json:"check_proxy_header"`
 	AuthToken       string   `json:"auth_token"`
 	UserEmail       string   `json:"user_email"`
 }
@@ -52,6 +54,8 @@ func DefaultSettings() Settings {
 		AutoFlushDNS:    true,
 		CheckEnvProxy:   false,
 		CheckTimezone:   false,
+		StrictNativeIP:  false,
+		CheckProxyHdr:   true,
 	}
 }
 
