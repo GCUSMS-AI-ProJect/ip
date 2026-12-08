@@ -23,10 +23,11 @@ type GroupInfo struct {
 }
 
 func New(baseURL, secret string) *Controller {
+	client, httpBase := NewHTTPClient(baseURL, 2500*time.Millisecond)
 	return &Controller{
-		BaseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
+		BaseURL: httpBase,
 		Secret:  strings.TrimSpace(secret),
-		client:  &http.Client{Timeout: 2500 * time.Millisecond},
+		client:  client,
 	}
 }
 

@@ -230,11 +230,13 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 	canAutoAct := now.Sub(e.lastAutoActAt) >= 45*time.Second
 
 	clashAPI := r.Proxy.ClashAPI
+	clashSecret := r.Proxy.ClashSecret
 	if clashAPI == "" {
 		clashAPI = cfg.ClashAPI
+		clashSecret = cfg.ClashSecret
 	}
 	if critical && canAutoAct && r.Proxy.ClashDetected && clashAPI != "" {
-		ctrl := clash.New(clashAPI, cfg.ClashSecret)
+		ctrl := clash.New(clashAPI, clashSecret)
 		if cfg.AutoKillSwitch {
 			if err := ctrl.CloseAllConnections(); err == nil {
 				st.ActionsTaken = append(st.ActionsTaken, "已自动熔断 Clash 活跃连接")

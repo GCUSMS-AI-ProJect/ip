@@ -177,13 +177,28 @@ func (a *App) ClearDefenseHistory() {
 	a.guardEng.ClearHistory()
 }
 
+func (a *App) effectiveClash(cfg config.Settings) (string, string) {
+	a.mu.RLock()
+	api := a.lastReport.Proxy.ClashAPI
+	sec := a.lastReport.Proxy.ClashSecret
+	a.mu.RUnlock()
+	if api != "" {
+		return api, sec
+	}
+	st := proxy.Detect(cfg.ClashAPI, cfg.ClashSecret)
+	if st.ClashDetected && st.ClashAPI != "" {
+		return st.ClashAPI, st.ClashSecret
+	}
+	return cfg.ClashAPI, cfg.ClashSecret
+}
+
 func (a *App) GetClashNodes() ClashNodeList {
 	cfg := a.cfgStore.Get()
-	api := a.effectiveClashAPI(cfg)
+	api, sec := a.effectiveClash(cfg)
 	if api == "" {
 		return ClashNodeList{Ready: false}
 	}
-	ctrl := clash.New(api, cfg.ClashSecret)
+	ctrl := clash.New(api, sec)
 	grp, err := ctrl.GetPrimaryGroup()
 	if err != nil || grp == nil {
 		return ClashNodeList{Ready: false}
@@ -202,7 +217,8 @@ func (a *App) SelectClashNode(node string) (string, error) {
 		return "", errors.New("节点名不能为空")
 	}
 	cfg := a.cfgStore.Get()
-	ctrl := clash.New(a.effectiveClashAPI(cfg), cfg.ClashSecret)
+	api, sec := a.effectiveClash(cfg)
+	ctrl := clash.New(api, sec)
 	grp, err := ctrl.GetPrimaryGroup()
 	if err != nil {
 		return "", err
@@ -368,19 +384,10 @@ func (a *App) ToggleLockTrustedIP() (config.Settings, error) {
 	return a.SaveSettings(cfg)
 }
 
-func (a *App) effectiveClashAPI(cfg config.Settings) string {
-	a.mu.RLock()
-	detected := a.lastReport.Proxy.ClashAPI
-	a.mu.RUnlock()
-	if detected != "" {
-		return detected
-	}
-	return cfg.ClashAPI
-}
-
 func (a *App) SwitchSafeNodeNow() (string, error) {
 	cfg := a.cfgStore.Get()
-	ctrl := clash.New(a.effectiveClashAPI(cfg), cfg.ClashSecret)
+	api, sec := a.effectiveClash(cfg)
+	ctrl := clash.New(api, sec)
 	node, err := ctrl.SwitchToSafeNode(cfg.BackupNode)
 	if err != nil {
 		return "", err
@@ -394,7 +401,8 @@ func (a *App) SwitchSafeNodeNow() (string, error) {
 
 func (a *App) KillConnectionsNow() error {
 	cfg := a.cfgStore.Get()
-	ctrl := clash.New(a.effectiveClashAPI(cfg), cfg.ClashSecret)
+	api, sec := a.effectiveClash(cfg)
+	ctrl := clash.New(api, sec)
 	return ctrl.CloseAllConnections()
 }
 

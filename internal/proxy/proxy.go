@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"prism-mini/internal/clash"
 )
 
 type Status struct {
@@ -17,6 +19,7 @@ type Status struct {
 	TunInterface  string `json:"tun_interface"`   // e.g. "Meta" / "Mihomo" / "utun3"
 	ClashDetected bool   `json:"clash_detected"`
 	ClashAPI      string `json:"clash_api"`       // Auto-detected or configured working controller URL
+	ClashSecret   string `json:"-"`               // Auto-discovered secret (kept in memory only)
 	ClashNode     string `json:"clash_node"`      // Currently selected node if Clash API reachable
 	ClashVersion  string `json:"clash_version"`
 }
@@ -41,16 +44,42 @@ func Detect(clashAPI, clashSecret string) Status {
 		if ver, node := probeClash(clashAPI, clashSecret); ver != "" {
 			st.ClashDetected = true
 			st.ClashAPI = strings.TrimRight(strings.TrimSpace(clashAPI), "/")
+			st.ClashSecret = clashSecret
 			st.ClashVersion = ver
 			st.ClashNode = node
 		}
 	}
 
-	// 2. If not found, concurrently auto-scan common local Clash / Mihomo / Verge ports
+	// 2. Auto-discover from local Clash Verge Rev / Mihomo Party / Clash configs (supports Named Pipe / Unix Socket / Secret)
+	if !st.ClashDetected {
+		for _, ep := range clash.DiscoverLocalConfigs() {
+			sec := ep.Secret
+			if sec == "" {
+				sec = clashSecret
+			}
+			// Try both discovered secret and empty secret (some pipes don't enforce secret)
+			for _, trySec := range []string{sec, ""} {
+				if ver, node := probeClash(ep.URL, trySec); ver != "" {
+					st.ClashDetected = true
+					st.ClashAPI = ep.URL
+					st.ClashSecret = trySec
+					st.ClashVersion = ver
+					st.ClashNode = node
+					break
+				}
+			}
+			if st.ClashDetected {
+				break
+			}
+		}
+	}
+
+	// 3. Fallback: concurrently auto-scan common local Clash / Mihomo / Verge TCP ports
 	if !st.ClashDetected {
 		if api, ver, node := autoScanClash(clashSecret, clashAPI); ver != "" {
 			st.ClashDetected = true
 			st.ClashAPI = api
+			st.ClashSecret = clashSecret
 			st.ClashVersion = ver
 			st.ClashNode = node
 		}
@@ -135,8 +164,10 @@ func autoScanClash(secret, skipAPI string) (string, string, string) {
 }
 
 func probeClash(apiBase, secret string) (string, string) {
-	base := strings.TrimRight(apiBase, "/")
-	client := &http.Client{Timeout: 450 * time.Millisecond}
+	client, base := clash.NewHTTPClient(apiBase, 600*time.Millisecond)
+	if base == "" {
+		return "", ""
+	}
 
 	req, err := http.NewRequest("GET", base+"/version", nil)
 	if err != nil {
