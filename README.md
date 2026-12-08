@@ -2,7 +2,30 @@
   <img src="build/appicon.png" width="84" height="84" alt="LumaIP Logo" />
   <h1>LumaIP</h1>
   <p><strong>轻量跨平台代理安全与 AI 网络环境监测伴侣</strong></p>
+
+  <p>
+    <a href="https://github.com/GCUSMS-AI-ProJect/ip/releases/latest">
+      <img src="https://img.shields.io/github/v/release/GCUSMS-AI-ProJect/ip?style=flat-square&color=0a84ff&label=Release" alt="Release" />
+    </a>
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows 10/11" />
+    <img src="https://img.shields.io/badge/macOS-Universal-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS Universal" />
+    <img src="https://img.shields.io/badge/Go-Wails%20v2-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go + Wails" />
+    <a href="https://ip.workstudioai.top">
+      <img src="https://img.shields.io/badge/Web-ip.workstudioai.top-30d158?style=flat-square" alt="Website" />
+    </a>
+  </p>
 </div>
+
+---
+
+## 界面预览
+
+<div align="center">
+  <img src="docs/preview-main.png" width="320" alt="LumaIP 主界面" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/preview-defense.png" width="320" alt="LumaIP 主动防御设置" />
+</div>
+
 ---
 
 ## 核心功能
