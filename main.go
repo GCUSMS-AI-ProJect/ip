@@ -18,12 +18,12 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:             "LumaIP",
-		Width:             390,
-		Height:            600,
-		MinWidth:          360,
-		MinHeight:         520,
-		MaxWidth:          460,
-		MaxHeight:         760,
+		Width:             430,
+		Height:            640,
+		MinWidth:          390,
+		MinHeight:         540,
+		MaxWidth:          560,
+		MaxHeight:         820,
 		DisableResize:     false,
 		Frameless:         true,
 		HideWindowOnClose: true,
