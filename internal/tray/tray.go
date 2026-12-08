@@ -15,6 +15,7 @@ import (
 )
 
 type Callbacks struct {
+	OnShow   func()
 	OnToggle func()
 	OnSync   func()
 	OnWeb    func()
@@ -47,8 +48,15 @@ func (m *Manager) Start(cb Callbacks) {
 		systray.SetTooltip("LumaIP · 代理安全伴侣")
 
 		systray.SetOnClick(func(menu systray.IMenu) {
-			if cb.OnToggle != nil {
-				cb.OnToggle()
+			if cb.OnShow != nil {
+				go cb.OnShow()
+			} else if cb.OnToggle != nil {
+				go cb.OnToggle()
+			}
+		})
+		systray.SetOnDClick(func(menu systray.IMenu) {
+			if cb.OnShow != nil {
+				go cb.OnShow()
 			}
 		})
 		systray.SetOnRClick(func(menu systray.IMenu) {
@@ -62,7 +70,7 @@ func (m *Manager) Start(cb Callbacks) {
 		mToggle := systray.AddMenuItem("显示 / 隐藏面板", "切换主窗口")
 		mToggle.Click(func() {
 			if cb.OnToggle != nil {
-				cb.OnToggle()
+				go cb.OnToggle()
 			}
 		})
 

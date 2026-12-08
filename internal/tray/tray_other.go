@@ -3,6 +3,7 @@
 package tray
 
 type Callbacks struct {
+	OnShow   func()
 	OnToggle func()
 	OnSync   func()
 	OnWeb    func()

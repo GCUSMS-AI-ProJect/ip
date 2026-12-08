@@ -56,10 +56,11 @@ type App struct {
 	mu         sync.RWMutex
 	lastReport probes.AuditReport
 	syncing    bool
-	visible    bool
-	pinnedTop  bool
-	stopCh     chan struct{}
-	quitting   bool
+	visible      bool
+	pinnedTop    bool
+	lastToggleAt time.Time
+	stopCh       chan struct{}
+	quitting     bool
 }
 
 func NewApp() *App {
@@ -81,6 +82,7 @@ func (a *App) startup(ctx context.Context) {
 	_ = a.cfgStore.Save(cfg)
 
 	a.trayMgr.Start(tray.Callbacks{
+		OnShow:   a.ShowWindow,
 		OnToggle: a.ToggleWindow,
 		OnSync:   func() { go a.SyncNow() },
 		OnWeb:    a.OpenWebDashboard,
@@ -120,16 +122,20 @@ func (a *App) ToggleWindow() {
 	if a.ctx == nil {
 		return
 	}
+	now := time.Now()
 	a.mu.Lock()
+	if now.Sub(a.lastToggleAt) < 300*time.Millisecond {
+		a.mu.Unlock()
+		return
+	}
+	a.lastToggleAt = now
 	vis := a.visible
-	a.visible = !vis
 	a.mu.Unlock()
 
-	if vis {
-		wruntime.WindowHide(a.ctx)
+	if !vis || wruntime.WindowIsMinimised(a.ctx) {
+		a.ShowWindow()
 	} else {
-		wruntime.WindowShow(a.ctx)
-		wruntime.WindowUnminimise(a.ctx)
+		a.HideWindow()
 	}
 }
 
@@ -139,11 +145,15 @@ func (a *App) ShowWindow() {
 	}
 	a.mu.Lock()
 	a.visible = true
+	pinned := a.pinnedTop
 	a.mu.Unlock()
-	wruntime.WindowUnminimise(a.ctx)
+
 	wruntime.WindowShow(a.ctx)
+	wruntime.WindowUnminimise(a.ctx)
 	wruntime.WindowSetAlwaysOnTop(a.ctx, true)
-	wruntime.WindowSetAlwaysOnTop(a.ctx, false)
+	if !pinned {
+		wruntime.WindowSetAlwaysOnTop(a.ctx, false)
+	}
 }
 
 func (a *App) HideWindow() {
