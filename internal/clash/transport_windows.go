@@ -94,7 +94,13 @@ func discoverRuntimeSockets() []string {
 	for {
 		name := syscall.UTF16ToString(fd.FileName[:])
 		low := strings.ToLower(name)
-		if (strings.Contains(low, "verge-mihomo") || strings.Contains(low, "mihomo-party") || strings.HasPrefix(low, "mihomo")) && !strings.Contains(low, "service") {
+		if (strings.Contains(low, "verge-mihomo") ||
+			strings.Contains(low, "mihomo-party") ||
+			strings.Contains(low, "sparkle") ||
+			strings.Contains(low, "flclash") ||
+			strings.Contains(low, "nyanpasu") ||
+			strings.Contains(low, "clash-meta") ||
+			strings.HasPrefix(low, "mihomo")) && !strings.Contains(low, "service") {
 			out = append(out, `pipe://\\.\pipe\`+name)
 		}
 		if err := syscall.FindNextFile(h, &fd); err != nil {

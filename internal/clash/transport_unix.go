@@ -29,7 +29,14 @@ func NewHTTPClient(rawBase string, timeout time.Duration) (*http.Client, string)
 }
 
 func discoverRuntimeSockets() []string {
-	globs := []string{"/tmp/verge/*.sock", "/tmp/mihomo*.sock", "/tmp/clash-verge*.sock"}
+	globs := []string{
+		"/tmp/verge/*.sock",
+		"/tmp/mihomo*.sock",
+		"/tmp/sparkle*.sock",
+		"/tmp/clash*.sock",
+		"/tmp/flclash*.sock",
+		"/var/tmp/verge*.sock",
+	}
 	var out []string
 	for _, g := range globs {
 		matches, _ := filepath.Glob(g)

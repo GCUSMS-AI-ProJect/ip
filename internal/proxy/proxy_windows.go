@@ -28,21 +28,26 @@ func detectOS() Status {
 		}
 	}
 
-	// 2. Detect active TUN adapters (Clash / Mihomo / sing-box / Wintun / WireGuard)
+	// 2. Detect active TUN adapters across mainstream proxy & VPN clients
 	if ifaces, err := net.Interfaces(); err == nil {
+		tunKeywords := []string{
+			"clash", "meta", "mihomo", "sparkle", "flclash", "nyanpasu",
+			"sing", "hiddify", "nekobox", "nekoray", "v2ray", "xray",
+			"wintun", "tun", "wireguard", "tailscale", "warp", "cloudflare", "outline", "shadow",
+		}
 		for _, iface := range ifaces {
 			if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
 				continue
 			}
 			low := strings.ToLower(iface.Name)
-			if strings.Contains(low, "clash") ||
-				strings.Contains(low, "meta") ||
-				strings.Contains(low, "mihomo") ||
-				strings.Contains(low, "sing") ||
-				strings.Contains(low, "wintun") ||
-				strings.Contains(low, "tun") ||
-				strings.Contains(low, "wireguard") ||
-				strings.Contains(low, "v2ray") {
+			matched := false
+			for _, kw := range tunKeywords {
+				if strings.Contains(low, kw) {
+					matched = true
+					break
+				}
+			}
+			if matched {
 				st.TunInterface = iface.Name
 				break
 			}

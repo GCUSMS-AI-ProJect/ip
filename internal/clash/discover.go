@@ -24,15 +24,20 @@ func DiscoverLocalConfigs() []DiscoveredEndpoint {
 		paths = append(paths,
 			filepath.Join(cfgDir, "io.github.clash-verge-rev.clash-verge-rev", "clash-verge.yaml"),
 			filepath.Join(cfgDir, "clash-verge", "clash-verge.yaml"),
+			filepath.Join(cfgDir, "sparkle", "work", "config.yaml"),
+			filepath.Join(cfgDir, "sparkle", "config.yaml"),
 			filepath.Join(cfgDir, "mihomo-party", "work", "config.yaml"),
 			filepath.Join(cfgDir, "mihomo-party", "config.yaml"),
+			filepath.Join(cfgDir, "com.follow", "clash", "config.yaml"),
 			filepath.Join(cfgDir, "clash-nyanpasu", "clash-config.yaml"),
+			filepath.Join(cfgDir, "com.west2online.ClashXPro", "config.yaml"),
 		)
 	}
 	if homeDir != "" {
 		paths = append(paths,
 			filepath.Join(homeDir, ".config", "clash", "config.yaml"),
 			filepath.Join(homeDir, ".config", "mihomo", "config.yaml"),
+			filepath.Join(homeDir, ".config", "clash.meta", "config.yaml"),
 		)
 	}
 

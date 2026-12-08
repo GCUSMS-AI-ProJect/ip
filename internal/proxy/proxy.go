@@ -25,13 +25,16 @@ type Status struct {
 }
 
 var commonClashAPIs = []string{
-	"http://127.0.0.1:9090",  // Clash / Mihomo / FlClash / Nyanpasu default
+	"http://127.0.0.1:9090",  // Clash / Mihomo / Stash / ClashX / Nyanpasu / v2rayN default
 	"http://127.0.0.1:9097",  // Clash Verge Rev default
-	"http://127.0.0.1:9099",  // Mihomo Party / custom
+	"http://127.0.0.1:47890", // FlClash default
+	"http://127.0.0.1:16756", // Hiddify (sing-box Clash API) default
+	"http://127.0.0.1:9099",  // Mihomo Party / Sparkle / ClashX Meta
 	"http://127.0.0.1:29758", // Mihomo Party alt
 	"http://127.0.0.1:53013", // Clash Verge alt
 	"http://127.0.0.1:19090", // Sing-box / custom
 	"http://127.0.0.1:36592", // ClashX / Meta alt
+	"http://127.0.0.1:9095",  // NekoBox / v2rayN alt
 	"http://127.0.0.1:9091",  // Alt controller port
 }
 
