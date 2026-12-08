@@ -156,7 +156,21 @@
       tipSync: "立即同步",
       tipSettings: "偏好设置",
       tipMin: "最小化",
+      tipPin: "窗口置顶 (Alt+L 唤出)",
       tipClose: "隐藏到托盘",
+      toastPinnedWin: "已置顶窗口",
+      toastUnpinnedWin: "已取消窗口置顶",
+      historyTitle: "最近变动记录",
+      historyClear: "清空",
+      historyEmpty: "暂无异常或线路变动记录",
+      pickNode: "选择节点 ▾",
+      quickSwitchHead: "快速切换 Clash 节点",
+      noClashNodes: "未检测到 Clash 节点列表",
+      updateLabel: "检查更新",
+      updateClick: "点击检查 ›",
+      updateChecking: "检查中...",
+      updateLatest: (v) => `已是最新 ${v}`,
+      updateAvail: (v) => `发现新版 ${v} · 下载 ›`,
       tipCopyIp: "点击复制 IP",
       tipLock: "记住当前好用的 IP，一旦线路偷偷变了立刻提醒你",
       tipSwitch: "通过 Clash 自动切到另一条安全线路",
@@ -316,7 +330,21 @@
       tipSync: "Sync Now",
       tipSettings: "Preferences",
       tipMin: "Minimize",
+      tipPin: "Always on Top (Alt+L)",
       tipClose: "Hide to Tray",
+      toastPinnedWin: "Pinned on top",
+      toastUnpinnedWin: "Unpinned window",
+      historyTitle: "Recent Events",
+      historyClear: "Clear",
+      historyEmpty: "No alerts or IP changes yet",
+      pickNode: "Pick Node ▾",
+      quickSwitchHead: "Switch Clash Node",
+      noClashNodes: "No Clash nodes detected",
+      updateLabel: "Check Updates",
+      updateClick: "Check ›",
+      updateChecking: "Checking...",
+      updateLatest: (v) => `Up to date ${v}`,
+      updateAvail: (v) => `New ${v} · Download ›`,
       tipCopyIp: "Click to copy IP",
       tipLock: "Pin current IP and alert immediately if it drifts",
       tipSwitch: "Switch to a backup node via Clash/Mihomo",
@@ -349,6 +377,7 @@
   let authMode = "register";
   let lastReport = null;
   let lastGuard = null;
+  let latestUpdateInfo = null;
 
   const t = () => I18N[settings.language === "en" ? "en" : "zh"];
 
@@ -367,6 +396,7 @@
     setTip("btn-mask", d.tipMask);
     setTip("btn-sync", d.tipSync);
     setTip("btn-settings", d.tipSettings);
+    setTip("btn-pin", d.tipPin);
     setTip("btn-min", d.tipMin);
     setTip("btn-close", d.tipClose);
     setTip("ip-value", d.tipCopyIp);
@@ -399,6 +429,12 @@
     setText("#lbl-about-author", d.aboutAuthor);
     setText("#lbl-about-repo", d.aboutRepo);
     setText("#lbl-about-web", d.aboutWeb);
+    setText("#lbl-about-update", d.updateLabel);
+    if ($("val-about-update") && !latestUpdateInfo) $("val-about-update").textContent = d.updateClick;
+    setText("#lbl-history-title", d.historyTitle);
+    setText("#btn-clear-history", d.historyClear);
+    setText("#btn-pick-backup", d.pickNode);
+    setText("#node-pop-head", d.quickSwitchHead);
     setText("#about-foot", d.aboutFoot);
     setText("#lbl-about-account", d.aboutAccount);
     setText("#btn-logout", d.logoutBtn);
@@ -628,6 +664,9 @@
     if (r.proxy?.label) {
       $("proxy-label").textContent = r.proxy.label;
     }
+    const clashReady = Boolean(r.proxy?.clash_detected);
+    $("proxy-node-trigger")?.classList.toggle("is-clickable", clashReady);
+    $("proxy-chev")?.classList.toggle("hidden", !clashReady);
     const hintEl = $("clash-detect-hint");
     if (hintEl) {
       hintEl.textContent = r.proxy?.clash_api ? d.clashFoundHint(r.proxy.clash_api) : d.clashAutoHint;
@@ -848,6 +887,7 @@
         updateSegThumb("seg-lang", true);
       });
     } else if (paneKey === "guard") {
+      loadDefenseHistory();
       requestAnimationFrame(() => {
         updateSegThumb("seg-sensitivity", true);
       });
@@ -1133,7 +1173,118 @@
     });
 
     $("btn-open-web")?.addEventListener("click", () => goApp()?.OpenWebDashboard());
+    $("btn-pin")?.addEventListener("click", async () => {
+      try {
+        const on = await goApp()?.ToggleAlwaysOnTop();
+        $("btn-pin")?.classList.toggle("is-pinned", Boolean(on));
+        showToast(on ? t().toastPinnedWin : t().toastUnpinnedWin);
+      } catch (_) {}
+    });
     $("btn-min")?.addEventListener("click", () => goApp()?.MinimizeWindow());
+
+    // Quick Clash Node Switcher in Hero Card
+    const nodePop = $("node-popover");
+    const proxyWrap = document.querySelector(".proxy-pill-wrap");
+    $("proxy-node-trigger")?.addEventListener("click", async (e) => {
+      if (!lastReport?.proxy?.clash_detected) return;
+      e.stopPropagation();
+      if (!nodePop.classList.contains("hidden")) {
+        nodePop.classList.add("hidden");
+        proxyWrap?.classList.remove("open");
+        return;
+      }
+      const listEl = $("node-pop-list");
+      listEl.innerHTML = `<div class="hist-empty">${t().detecting}</div>`;
+      nodePop.classList.remove("hidden");
+      proxyWrap?.classList.add("open");
+      try {
+        const res = await goApp()?.GetClashNodes();
+        if (!res?.ready || !res.nodes?.length) {
+          listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
+          return;
+        }
+        listEl.innerHTML = res.nodes
+          .map((n) => `<button type="button" class="node-opt${n === res.now ? " active" : ""}" data-node="${n.replace(/"/g, "&quot;")}"><span class="node-opt-name">${n}</span>${n === res.now ? "<span>✓</span>" : ""}</button>`)
+          .join("");
+      } catch (_) {
+        listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
+      }
+    });
+    $("node-pop-list")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".node-opt");
+      if (!btn) return;
+      const node = btn.dataset.node;
+      nodePop.classList.add("hidden");
+      proxyWrap?.classList.remove("open");
+      showToast(t().toastSwitching);
+      try {
+        await goApp()?.SelectClashNode(node);
+        showToast(t().toastSwitched(node));
+      } catch (err) {
+        showToast(String(err || "Error"));
+      }
+    });
+
+    // Backup Node Picker in Preferences -> Network
+    const bPop = $("backup-node-popover");
+    $("btn-pick-backup")?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!bPop.classList.contains("hidden")) {
+        bPop.classList.add("hidden");
+        return;
+      }
+      const listEl = $("backup-node-list");
+      listEl.innerHTML = `<div class="hist-empty">${t().detecting}</div>`;
+      bPop.classList.remove("hidden");
+      try {
+        const res = await goApp()?.GetClashNodes();
+        if (!res?.ready || !res.nodes?.length) {
+          listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
+          return;
+        }
+        const cur = $("set-backup-node")?.value.trim() || "";
+        listEl.innerHTML = res.nodes
+          .map((n) => `<button type="button" class="node-opt${n === cur ? " active" : ""}" data-node="${n.replace(/"/g, "&quot;")}"><span class="node-opt-name">${n}</span>${n === cur ? "<span>✓</span>" : ""}</button>`)
+          .join("");
+      } catch (_) {
+        listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
+      }
+    });
+    $("backup-node-list")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".node-opt");
+      if (!btn) return;
+      const node = btn.dataset.node;
+      if ($("set-backup-node")) $("set-backup-node").value = node;
+      bPop.classList.add("hidden");
+      autoSaveSettings({ backup_node: node }, t().toastSaved);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".proxy-pill-wrap")) {
+        nodePop?.classList.add("hidden");
+        proxyWrap?.classList.remove("open");
+      }
+      if (!e.target.closest(".backup-picker-row")) {
+        bPop?.classList.add("hidden");
+      }
+    });
+
+    // Defense History Clear
+    $("btn-clear-history")?.addEventListener("click", async () => {
+      try {
+        await goApp()?.ClearDefenseHistory();
+        renderDefenseHistory([]);
+      } catch (_) {}
+    });
+
+    // Check for Update in About
+    $("btn-check-update")?.addEventListener("click", async () => {
+      if (latestUpdateInfo?.has_update && latestUpdateInfo.release_url) {
+        goApp()?.OpenExternal(latestUpdateInfo.release_url);
+        return;
+      }
+      await runUpdateCheck(false);
+    });
 
     $("btn-lock-ip")?.addEventListener("click", async () => {
       try {
@@ -1218,14 +1369,66 @@
     document.addEventListener("scroll", hide, true);
   }
 
+  function renderDefenseHistory(items) {
+    const el = $("guard-history-list");
+    if (!el) return;
+    if (!items || !items.length) {
+      el.innerHTML = `<div class="hist-empty">${t().historyEmpty}</div>`;
+      return;
+    }
+    el.innerHTML = items
+      .map((ev) => `<div class="hist-item"><span class="hist-dot is-${ev.level || "info"}"></span><span class="hist-time tabular">${ev.time || ""}</span><span class="hist-msg">${ev.summary || ""}</span></div>`)
+      .join("");
+  }
+
+  async function loadDefenseHistory() {
+    try {
+      const items = await goApp()?.GetDefenseHistory();
+      renderDefenseHistory(items || []);
+    } catch (_) {}
+  }
+
+  async function runUpdateCheck(silent = true) {
+    const valEl = $("val-about-update");
+    if (!silent && valEl) valEl.textContent = t().updateChecking;
+    try {
+      const info = await goApp()?.CheckForUpdate();
+      if (!info) return;
+      latestUpdateInfo = info;
+      if (info.error) {
+        if (!silent && valEl) valEl.textContent = info.error;
+        return;
+      }
+      if (info.has_update) {
+        $("btn-settings")?.classList.add("has-update");
+        if (valEl) {
+          valEl.textContent = t().updateAvail(info.latest_version);
+          valEl.classList.add("is-update");
+        }
+      } else {
+        $("btn-settings")?.classList.remove("has-update");
+        if (valEl) {
+          valEl.textContent = t().updateLatest(info.current_version);
+          valEl.classList.remove("is-update");
+        }
+      }
+    } catch (_) {
+      if (!silent && valEl) valEl.textContent = t().updateClick;
+    }
+  }
+
   async function boot() {
     initAppleTooltips();
     bindUI();
     if (window.runtime?.EventsOn) {
       window.runtime.EventsOn("prism:syncing", (flag) => setSpinning(flag));
       window.runtime.EventsOn("prism:report", (rep) => renderReport(rep));
-      window.runtime.EventsOn("prism:guard", (g) => renderGuardStatus(g));
+      window.runtime.EventsOn("prism:guard", (g) => {
+        renderGuardStatus(g);
+        if ($("spane-guard")?.classList.contains("active")) loadDefenseHistory();
+      });
     }
+    setTimeout(() => runUpdateCheck(true), 5000);
     try {
       const s = await goApp()?.GetSettings();
       if (s) {

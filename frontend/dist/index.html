@@ -20,6 +20,9 @@
         </div>
       </div>
       <div class="top-actions">
+        <button class="icon-btn win-btn" id="btn-pin" title="窗口置顶 (Alt+L 唤出)" aria-label="窗口置顶">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg>
+        </button>
         <button class="icon-btn win-btn" id="btn-min" title="最小化" aria-label="最小化">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg>
         </button>
@@ -63,15 +66,22 @@
           <span class="geo-chip" id="geo-loc-chip"><span class="flag-slot" id="geo-flag"></span><span id="geo-loc-text">正在识别归属地...</span></span>
           <span class="geo-chip is-asn tabular hidden" id="geo-asn-chip"></span>
         </div>
-        <div class="proxy-pill" id="proxy-pill">
-          <div class="proxy-left">
-            <span class="proxy-dot"></span>
-            <span id="proxy-label">正在检测本机代理环境...</span>
+        <div class="proxy-pill-wrap">
+          <div class="proxy-pill" id="proxy-pill">
+            <button type="button" class="proxy-left proxy-node-btn" id="proxy-node-trigger" title="检测到 Clash 时可点击快速切换节点">
+              <span class="proxy-dot"></span>
+              <span id="proxy-label">正在检测本机代理环境...</span>
+              <svg class="proxy-chev hidden" id="proxy-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+            </button>
+            <button type="button" class="lock-mini-btn" id="btn-lock-ip" title="记住当前好用的 IP，一旦线路偷偷变了立刻提醒你">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <span id="lock-ip-label">固定IP</span>
+            </button>
           </div>
-          <button type="button" class="lock-mini-btn" id="btn-lock-ip" title="记住当前好用的 IP，一旦线路偷偷变了立刻提醒你">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            <span id="lock-ip-label">固定IP</span>
-          </button>
+          <div class="node-popover hidden" id="node-popover">
+            <div class="node-pop-head" id="node-pop-head">快速切换节点</div>
+            <div class="node-pop-list" id="node-pop-list"></div>
+          </div>
         </div>
       </section>
 
@@ -361,15 +371,31 @@
                   </label>
                 </div>
               </div>
+
+              <div class="card list-card" id="guard-history-card">
+                <div class="card-head-row">
+                  <span class="card-head-title" id="lbl-history-title">最近变动记录</span>
+                  <button type="button" class="text-btn hist-clear-btn" id="btn-clear-history">清空</button>
+                </div>
+                <div class="hist-list" id="guard-history-list">
+                  <div class="hist-empty" id="lbl-history-empty">暂无异常或线路变动记录</div>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Pane 3: Connection & Params -->
           <div class="spane" id="spane-network">
             <div class="card list-card">
-              <div class="list-row stack">
-                <div class="row-title">优先切换的备用线路名（选填）</div>
+              <div class="list-row stack backup-picker-row">
+                <div class="row-head-inline">
+                  <div class="row-title">优先切换的备用线路名（选填）</div>
+                  <button type="button" class="text-btn pick-node-btn" id="btn-pick-backup">选择节点 ▾</button>
+                </div>
                 <input class="apple-input" id="set-backup-node" placeholder="填你最稳的节点名，不填就自动换下一条" />
+                <div class="node-popover is-inline hidden" id="backup-node-popover">
+                  <div class="node-pop-list" id="backup-node-list"></div>
+                </div>
               </div>
               <div class="list-row stack">
                 <div class="row-head-inline">
@@ -409,6 +435,10 @@
               <div class="about-tagline" id="about-tagline">轻量跨平台代理安全与 AI 环境监测伴侣</div>
             </div>
             <div class="card list-card about-links">
+              <button type="button" class="list-row about-link-row" id="btn-check-update">
+                <span class="row-title" id="lbl-about-update">检查更新</span>
+                <span class="about-link-val" id="val-about-update">点击检查 ›</span>
+              </button>
               <button type="button" class="list-row about-link-row" data-url="https://github.com/GCUSMS-AI-ProJect">
                 <span class="row-title" id="lbl-about-author">作者 GitHub</span>
                 <span class="about-link-val">GCUSMS-AI-ProJect ›</span>

@@ -18,20 +18,40 @@ import (
 	"prism-mini/internal/clash"
 	"prism-mini/internal/config"
 	"prism-mini/internal/guard"
+	"prism-mini/internal/hotkey"
 	"prism-mini/internal/probes"
 	"prism-mini/internal/proxy"
 	"prism-mini/internal/tray"
 )
+
+const AppVersion = "1.0.0"
+
+type ClashNodeList struct {
+	Ready bool     `json:"ready"`
+	Group string   `json:"group"`
+	Now   string   `json:"now"`
+	Nodes []string `json:"nodes"`
+}
+
+type UpdateInfo struct {
+	HasUpdate      bool   `json:"has_update"`
+	CurrentVersion string `json:"current_version"`
+	LatestVersion  string `json:"latest_version"`
+	ReleaseURL     string `json:"release_url"`
+	Error          string `json:"error,omitempty"`
+}
 
 type App struct {
 	ctx        context.Context
 	cfgStore   *config.Store
 	trayMgr    *tray.Manager
 	guardEng   *guard.Engine
+	hotkeyLst  *hotkey.Listener
 	mu         sync.RWMutex
 	lastReport probes.AuditReport
 	syncing    bool
 	visible    bool
+	pinnedTop  bool
 	stopCh     chan struct{}
 	quitting   bool
 }
@@ -60,6 +80,7 @@ func (a *App) startup(ctx context.Context) {
 		OnWeb:    a.OpenWebDashboard,
 		OnQuit:   a.QuitApp,
 	})
+	a.hotkeyLst = hotkey.Start(a.ToggleWindow)
 
 	// Initial sync immediately on launch + periodic background sync
 	go a.SyncNow()
@@ -82,6 +103,9 @@ func (a *App) shutdown(ctx context.Context) {
 	case <-a.stopCh:
 	default:
 		close(a.stopCh)
+	}
+	if a.hotkeyLst != nil {
+		a.hotkeyLst.Stop()
 	}
 	a.trayMgr.Quit()
 }
@@ -131,6 +155,146 @@ func (a *App) MinimizeWindow() {
 		return
 	}
 	wruntime.WindowMinimise(a.ctx)
+}
+
+func (a *App) ToggleAlwaysOnTop() bool {
+	if a.ctx == nil {
+		return false
+	}
+	a.mu.Lock()
+	a.pinnedTop = !a.pinnedTop
+	next := a.pinnedTop
+	a.mu.Unlock()
+	wruntime.WindowSetAlwaysOnTop(a.ctx, next)
+	return next
+}
+
+func (a *App) GetDefenseHistory() []guard.Event {
+	return a.guardEng.GetHistory()
+}
+
+func (a *App) ClearDefenseHistory() {
+	a.guardEng.ClearHistory()
+}
+
+func (a *App) GetClashNodes() ClashNodeList {
+	cfg := a.cfgStore.Get()
+	api := a.effectiveClashAPI(cfg)
+	if api == "" {
+		return ClashNodeList{Ready: false}
+	}
+	ctrl := clash.New(api, cfg.ClashSecret)
+	grp, err := ctrl.GetPrimaryGroup()
+	if err != nil || grp == nil {
+		return ClashNodeList{Ready: false}
+	}
+	return ClashNodeList{
+		Ready: true,
+		Group: grp.Name,
+		Now:   grp.Now,
+		Nodes: grp.Nodes,
+	}
+}
+
+func (a *App) SelectClashNode(node string) (string, error) {
+	node = strings.TrimSpace(node)
+	if node == "" {
+		return "", errors.New("节点名不能为空")
+	}
+	cfg := a.cfgStore.Get()
+	ctrl := clash.New(a.effectiveClashAPI(cfg), cfg.ClashSecret)
+	grp, err := ctrl.GetPrimaryGroup()
+	if err != nil {
+		return "", err
+	}
+	if err := ctrl.SwitchNode(grp.Name, node); err != nil {
+		return "", err
+	}
+	a.guardEng.RecordEvent("info", "已手动切换节点至 "+node)
+	go func() {
+		time.Sleep(1200 * time.Millisecond)
+		a.SyncNow()
+	}()
+	return node, nil
+}
+
+func (a *App) CheckForUpdate() UpdateInfo {
+	info := UpdateInfo{
+		CurrentVersion: "v" + AppVersion,
+		ReleaseURL:     "https://github.com/GCUSMS-AI-ProJect/ip/releases/latest",
+	}
+	cfg := a.cfgStore.Get()
+	pStatus := proxy.Detect(cfg.ClashAPI, cfg.ClashSecret)
+	clients := []*http.Client{
+		proxy.BuildHTTPClient(pStatus, 4500*time.Millisecond),
+		{Timeout: 4500 * time.Millisecond},
+	}
+	var resp *http.Response
+	var err error
+	for _, c := range clients {
+		req, rerr := http.NewRequest("GET", "https://api.github.com/repos/GCUSMS-AI-ProJect/ip/releases/latest", nil)
+		if rerr != nil {
+			err = rerr
+			continue
+		}
+		req.Header.Set("User-Agent", "LumaIP/"+AppVersion)
+		req.Header.Set("Accept", "application/vnd.github+json")
+		resp, err = c.Do(req)
+		if err == nil && resp != nil && resp.StatusCode == 200 {
+			break
+		}
+		if resp != nil {
+			resp.Body.Close()
+			resp = nil
+		}
+	}
+	if err != nil || resp == nil {
+		info.Error = "暂无法连接 GitHub 检查更新"
+		return info
+	}
+	defer resp.Body.Close()
+
+	var rel struct {
+		TagName string `json:"tag_name"`
+		HTMLURL string `json:"html_url"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil || rel.TagName == "" {
+		info.Error = "解析版本信息失败"
+		return info
+	}
+	info.LatestVersion = rel.TagName
+	if rel.HTMLURL != "" {
+		info.ReleaseURL = rel.HTMLURL
+	}
+	info.HasUpdate = isNewerVersion(rel.TagName, AppVersion)
+	return info
+}
+
+func isNewerVersion(latest, current string) bool {
+	parse := func(v string) [3]int {
+		v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+		parts := strings.Split(v, ".")
+		var out [3]int
+		for i := 0; i < 3 && i < len(parts); i++ {
+			n := 0
+			for _, ch := range parts[i] {
+				if ch >= '0' && ch <= '9' {
+					n = n*10 + int(ch-'0')
+				} else {
+					break
+				}
+			}
+			out[i] = n
+		}
+		return out
+	}
+	a, b := parse(latest), parse(current)
+	for i := 0; i < 3; i++ {
+		if a[i] != b[i] {
+			return a[i] > b[i]
+		}
+	}
+	return false
 }
 
 func (a *App) QuitApp() {

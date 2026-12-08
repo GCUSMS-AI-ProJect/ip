@@ -24,6 +24,12 @@ type Status struct {
 	UpdatedAt    string   `json:"updated_at"`
 }
 
+type Event struct {
+	Time    string `json:"time"`
+	Level   string `json:"level"`   // "info" | "warn" | "critical"
+	Summary string `json:"summary"`
+}
+
 type Engine struct {
 	mu             sync.Mutex
 	lastExitIP     string
@@ -32,11 +38,15 @@ type Engine struct {
 	lastNotifyKey  string
 	lastAutoActAt  time.Time
 	lastStatus     Status
+	history        []Event
+	lastEventKey   string
+	lastEventAt    time.Time
 }
 
 func NewEngine() *Engine {
 	return &Engine{
 		lastStatus: Status{Level: "safe", Headline: "主动防御待命"},
+		history:    make([]Event, 0, 20),
 	}
 }
 
@@ -44,6 +54,44 @@ func (e *Engine) GetStatus() Status {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.lastStatus
+}
+
+func (e *Engine) GetHistory() []Event {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]Event, len(e.history))
+	copy(out, e.history)
+	return out
+}
+
+func (e *Engine) ClearHistory() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.history = e.history[:0]
+}
+
+func (e *Engine) RecordEvent(level, summary string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.recordLocked(level, summary, time.Now())
+}
+
+func (e *Engine) recordLocked(level, summary string, now time.Time) {
+	key := level + "|" + summary
+	if key == e.lastEventKey && now.Sub(e.lastEventAt) < 60*time.Second {
+		return
+	}
+	ev := Event{
+		Time:    now.Format("15:04:05"),
+		Level:   level,
+		Summary: summary,
+	}
+	e.history = append([]Event{ev}, e.history...)
+	if len(e.history) > 20 {
+		e.history = e.history[:20]
+	}
+	e.lastEventKey = key
+	e.lastEventAt = now
 }
 
 // Evaluate analyzes the latest probe report, detects domestic/airport/VPS risks,
@@ -218,6 +266,14 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 			e.lastNotifyKey = key
 			e.lastNotifyAt = now
 		}
+	}
+
+	if len(triggers) > 0 {
+		summary := triggers[0]
+		if len(st.ActionsTaken) > 0 {
+			summary += " · " + strings.Join(st.ActionsTaken, "，")
+		}
+		e.recordLocked(st.Level, summary, now)
 	}
 
 	if r.ExitIP != "" {
