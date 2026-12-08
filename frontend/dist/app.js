@@ -1269,6 +1269,24 @@
       }
     });
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (nodePop && !nodePop.classList.contains("hidden")) {
+        nodePop.classList.add("hidden");
+        proxyWrap?.classList.remove("open");
+        return;
+      }
+      if (bPop && !bPop.classList.contains("hidden")) {
+        bPop.classList.add("hidden");
+        return;
+      }
+      if ($("settings-view") && !$("settings-view").classList.contains("hidden")) {
+        $("settings-view").classList.add("hidden");
+        $("main-view").classList.remove("hidden");
+        $("btn-settings")?.classList.remove("is-active");
+      }
+    });
+
     // Defense History Clear
     $("btn-clear-history")?.addEventListener("click", async () => {
       try {
