@@ -13,12 +13,14 @@ import (
 )
 
 type Status struct {
-	Level        string   `json:"level"`         // "safe" | "warn" | "critical"
-	Headline     string   `json:"headline"`      // Short status line
-	TrustedIP    string   `json:"trusted_ip"`    // Locked IP if any
-	IPDrifted    bool     `json:"ip_drifted"`    // True if exit IP changed or violated trusted lock
+	Level        string   `json:"level"`      // "safe" | "warn" | "critical"
+	Headline     string   `json:"headline"`   // Short status line
+	TrustedIP    string   `json:"trusted_ip"` // Locked IP if any
+	IPDrifted    bool     `json:"ip_drifted"` // True if exit IP changed or violated trusted lock
 	PreviousIP   string   `json:"previous_ip"`
 	Triggers     []string `json:"triggers"`      // Precise reasons (CN drop, DNS leak, UDP leak, dirty IP, drift)
+	Kinds        []string `json:"kinds"`         // Stable id per trigger (same order), e.g. "ip_lock", "dns_leak"
+	Primary      string   `json:"primary"`       // Kind of the headline trigger, for a short UI title
 	ActionsTaken []string `json:"actions_taken"` // Active interventions executed (kill-switch, auto-switch, toast)
 	ClashReady   bool     `json:"clash_ready"`
 	UpdatedAt    string   `json:"updated_at"`
@@ -26,28 +28,68 @@ type Status struct {
 
 type Event struct {
 	Time    string `json:"time"`
-	Level   string `json:"level"`   // "info" | "warn" | "critical"
+	Level   string `json:"level"` // "info" | "warn" | "critical"
 	Summary string `json:"summary"`
 }
 
+const (
+	// An unchanged alert (same level + same set of trigger kinds) is re-sent at most this often.
+	alertRepeatInterval = 30 * time.Minute
+	// The environment must stay trigger-free this long before an identical alert counts as new again,
+	// so a flapping node does not re-alert every probe cycle.
+	alertResetAfterClear = 2 * time.Minute
+	// Auto kill-switch / node-switch cooldown starts here and doubles after every intervention
+	// that fails to clear the critical state, up to autoActMaxCooldown.
+	autoActBaseCooldown = 45 * time.Second
+	autoActMaxCooldown  = 30 * time.Minute
+)
+
 type Engine struct {
-	mu             sync.Mutex
-	lastExitIP     string
-	lastCountry    string
-	lastNotifyAt   time.Time
-	lastNotifyKey  string
-	lastAutoActAt  time.Time
-	lastStatus     Status
-	history        []Event
-	lastEventKey   string
-	lastEventAt    time.Time
+	mu           sync.Mutex
+	lastExitIP   string
+	lastCountry  string
+	lastStatus   Status
+	history      []Event
+	lastEventKey string
+	lastEventAt  time.Time
+
+	// Alert de-duplication keyed on trigger kinds (not message text, which embeds changing IPs).
+	lastAlertKey string
+	lastAlertAt  time.Time
+	clearSince   time.Time // first probe with no triggers in the current quiet streak
+
+	// Auto-intervention back-off.
+	lastAutoActAt time.Time
+	autoActStreak int
+	calmSince     time.Time // first non-critical probe in the current calm streak
+
+	// Country observed while the exit IP matched the trusted lock (for configs locked before
+	// TrustedCountry was stored).
+	trustedIP      string
+	trustedCountry string
+
+	notifier func(title, message string)
+	now      func() time.Time
 }
 
 func NewEngine() *Engine {
 	return &Engine{
 		lastStatus: Status{Level: "safe", Headline: "主动防御待命"},
 		history:    make([]Event, 0, 20),
+		notifier:   notify.Send,
+		now:        time.Now,
 	}
+}
+
+func autoActCooldown(streak int) time.Duration {
+	d := autoActBaseCooldown
+	for i := 0; i < streak && d < autoActMaxCooldown; i++ {
+		d *= 2
+	}
+	if d > autoActMaxCooldown {
+		d = autoActMaxCooldown
+	}
+	return d
 }
 
 func (e *Engine) GetStatus() Status {
@@ -73,7 +115,7 @@ func (e *Engine) ClearHistory() {
 func (e *Engine) RecordEvent(level, summary string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.recordLocked(level, summary, time.Now())
+	e.recordLocked(level, summary, e.now())
 }
 
 func (e *Engine) recordLocked(level, summary string, now time.Time) {
@@ -100,12 +142,13 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
+	now := e.now()
 	st := Status{
 		Level:      "safe",
 		TrustedIP:  cfg.TrustedIP,
 		PreviousIP: e.lastExitIP,
 		ClashReady: r.Proxy.ClashDetected,
-		UpdatedAt:  time.Now().Format("15:04:05"),
+		UpdatedAt:  now.Format("15:04:05"),
 	}
 
 	if !r.OK {
@@ -121,45 +164,72 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 	}
 
 	var triggers []string
+	var kinds []string // stable identifiers for de-duplicating alerts
+	add := func(kind, msg string) {
+		kinds = append(kinds, kind)
+		triggers = append(triggers, msg)
+	}
 	critical := false
+	critIdx := -1
+	addCrit := func(kind, msg string) {
+		if !critical {
+			critical = true
+			critIdx = len(triggers)
+		}
+		add(kind, msg)
+	}
 
-	// 1. Check trusted IP lock or unexpected IP drift
+	// Remember which country the locked IP lives in.
+	if cfg.TrustedIP != e.trustedIP {
+		e.trustedIP = cfg.TrustedIP
+		e.trustedCountry = ""
+	}
+	if cfg.TrustedIP != "" && r.ExitIP == cfg.TrustedIP && cc != "" {
+		e.trustedCountry = cc
+	}
+	lockCountry := strings.ToUpper(strings.TrimSpace(cfg.TrustedCountry))
+	if lockCountry == "" {
+		lockCountry = e.trustedCountry
+	}
+
+	// 1. Check trusted IP lock or unexpected IP drift.
+	// Leaving the locked IP inside the same country is a notice (airports rotate IPs routinely);
+	// only a cross-country departure is treated as high risk.
 	if cfg.TrustedIP != "" && r.ExitIP != "" && r.ExitIP != cfg.TrustedIP {
 		st.IPDrifted = true
-		critical = true
-		triggers = append(triggers, fmt.Sprintf("出口 IP 偏离锁定地址（%s → %s）", cfg.TrustedIP, r.ExitIP))
-	} else if e.lastExitIP != "" && r.ExitIP != "" && r.ExitIP != e.lastExitIP {
+		if lockCountry != "" && cc != "" && cc != lockCountry {
+			addCrit("ip_lock_country", fmt.Sprintf("出口跨国偏离锁定地址（%s %s → %s %s）", lockCountry, cfg.TrustedIP, cc, r.ExitIP))
+		} else {
+			add("ip_lock", fmt.Sprintf("出口 IP 偏离锁定地址（%s → %s），如新 IP 可用可重新固定", cfg.TrustedIP, r.ExitIP))
+		}
+	} else if cfg.TrustedIP == "" && e.lastExitIP != "" && r.ExitIP != "" && r.ExitIP != e.lastExitIP {
+		// With a lock set, the lock is the reference: returning to it is good news, not a jump.
 		st.IPDrifted = true
 		if e.lastCountry != "" && cc != "" && cc != e.lastCountry {
-			critical = true
-			triggers = append(triggers, fmt.Sprintf("检测到跨国 IP 跳变（%s %s → %s %s）", e.lastCountry, e.lastExitIP, cc, r.ExitIP))
+			addCrit("ip_jump_country", fmt.Sprintf("检测到跨国 IP 跳变（%s %s → %s %s）", e.lastCountry, e.lastExitIP, cc, r.ExitIP))
 		} else {
-			triggers = append(triggers, fmt.Sprintf("出口 IP 已切换（%s → %s）", e.lastExitIP, r.ExitIP))
+			add("ip_changed", fmt.Sprintf("出口 IP 已切换（%s → %s）", e.lastExitIP, r.ExitIP))
 		}
 	}
 
 	// 2. Domestic direct drop (CN / HK / MO) — highest AI ban risk
 	if cc == "CN" || cc == "HK" || cc == "MO" {
-		critical = true
-		triggers = append(triggers, fmt.Sprintf("出口落入受限地区 (%s)，访问 Claude/ChatGPT/Gemini 极易触发风控", cc))
+		addCrit("restricted_region", fmt.Sprintf("出口落入受限地区 (%s)，访问 Claude/ChatGPT/Gemini 极易触发风控", cc))
 	}
 
 	// 3. Domestic DNS leak detection
 	if leaks, ok := r.Leaks["dns"].(bool); ok && leaks {
-		critical = true
-		triggers = append(triggers, "检测到国内/跨区 DNS 泄露，解析请求绕过了代理")
+		addCrit("dns_leak", "检测到国内/跨区 DNS 泄露，解析请求绕过了代理")
 	}
 
 	// 4. UDP / WebRTC real IP leak (common on airports without UDP relay)
 	if rtcLeak, ok := r.Leaks["webrtc"].(bool); ok && rtcLeak {
-		critical = true
-		triggers = append(triggers, "检测到 UDP/STUN 泄露真实公网 IP（机场可能未开启 UDP 转发）")
+		addCrit("udp_leak", "检测到 UDP/STUN 泄露真实公网 IP（机场可能未开启 UDP 转发）")
 	}
 
 	// 5. IPv6 leak detection (domestic broadband IPv6 bypassing IPv4 proxy)
 	if cfg.CheckIPv6Leak && r.IPv6Leaking && r.IPv6LeakIP != "" {
-		critical = true
-		triggers = append(triggers, fmt.Sprintf("检测到本地宽带 IPv6 偷跑（%s），可能绕过代理暴露真实位置", r.IPv6LeakIP))
+		addCrit("ipv6_leak", fmt.Sprintf("检测到本地宽带 IPv6 偷跑（%s），可能绕过代理暴露真实位置", r.IPv6LeakIP))
 	}
 
 	// 6. Allowed regions whitelist check
@@ -172,16 +242,14 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 			}
 		}
 		if !allowed {
-			critical = true
-			triggers = append(triggers, fmt.Sprintf("出口地区 (%s) 不在你允许的安全地区白名单内", cc))
+			addCrit("region_whitelist", fmt.Sprintf("出口地区 (%s) 不在你允许的安全地区白名单内", cc))
 		}
 	}
 
 	// 7. Dirty airport / VPS IP (DNSBL blacklist or health score below sensitivity threshold)
 	if r.DNSBL != nil {
 		if listed, ok := r.DNSBL["listed_count"].(float64); ok && listed > 0 {
-			critical = true
-			triggers = append(triggers, fmt.Sprintf("当前 IP 命中 %.0f 个公开黑名单（典型高风险脏 IP）", listed))
+			addCrit("dnsbl", fmt.Sprintf("当前 IP 命中 %.0f 个公开黑名单（典型高风险脏 IP）", listed))
 		}
 	}
 	minScore := cfg.MinHealthScore
@@ -189,8 +257,7 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 		minScore = 65
 	}
 	if r.HealthScore > 0 && r.HealthScore < minScore {
-		critical = true
-		triggers = append(triggers, fmt.Sprintf("当前节点健康分过低 (%d/100，低于 %d 分警戒线)", r.HealthScore, minScore))
+		addCrit("low_score", fmt.Sprintf("当前节点健康分过低 (%d/100，低于 %d 分警戒线)", r.HealthScore, minScore))
 	}
 
 	// 8. AI split-routing consistency check (Claude / ChatGPT / Grok exit IPs)
@@ -205,30 +272,29 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 			}
 		}
 		if len(seenAI) > 1 {
-			triggers = append(triggers, fmt.Sprintf("检测到 Claude / ChatGPT / Grok 走了 %d 个不同出口 IP，请检查分流规则", len(seenAI)))
+			add("ai_split", fmt.Sprintf("检测到 Claude / ChatGPT / Grok 走了 %d 个不同出口 IP，请检查分流规则", len(seenAI)))
 		}
 	}
 
 	// 9. Optional local NIC DNS hygiene check
 	if cfg.CheckLocalDNS && r.Hygiene.DomesticDNS && r.Hygiene.DNSNote != "" {
-		triggers = append(triggers, fmt.Sprintf("本机网卡存在国内/本地 DNS (%s)，部分应用可能绕过代理泄露", r.Hygiene.DNSNote))
+		add("local_dns", fmt.Sprintf("本机网卡存在国内/本地 DNS (%s)，部分应用可能绕过代理泄露", r.Hygiene.DNSNote))
 	}
 
 	// 10. Optional terminal / CLI bypass check
 	if cfg.CheckEnvProxy && r.Hygiene.EnvProxyMissing {
-		triggers = append(triggers, "当前仅开系统代理且未配置终端环境变量，终端 / IDE 可能直连泄露")
+		add("env_proxy", "当前仅开系统代理且未配置终端环境变量，终端 / IDE 可能直连泄露")
 	}
 
 	// 11. Optional timezone consistency check
 	if cfg.CheckTimezone && r.Hygiene.TimezoneMismatch && r.Hygiene.ExitTZ != "" {
-		triggers = append(triggers, fmt.Sprintf("系统时区 (%s) 与出口时区 (%s) 不一致", r.Hygiene.SystemTZ, r.Hygiene.ExitTZ))
+		add("timezone", fmt.Sprintf("系统时区 (%s) 与出口时区 (%s) 不一致", r.Hygiene.SystemTZ, r.Hygiene.ExitTZ))
 	}
 
 	// 12. Transparent proxy header leak check
 	if cfg.CheckProxyHdr && r.IPProfile != nil {
 		if leaked, ok := r.IPProfile["proxy_header_leak"].(bool); ok && leaked {
-			critical = true
-			triggers = append(triggers, "检测到透明代理头泄露（Via / Forwarded），可能暴露真实 IP")
+			addCrit("proxy_header", "检测到透明代理头泄露（Via / Forwarded），可能暴露真实 IP")
 		}
 	}
 
@@ -237,7 +303,7 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 		ipType := strings.TrimSpace(fmt.Sprint(r.IPProfile["ip_type"]))
 		isNative, hasNative := r.IPProfile["is_native"].(bool)
 		if ipType == "datacenter" || ipType == "proxy" || (hasNative && !isNative) {
-			triggers = append(triggers, "高纯净模式提醒：当前出口为机房或广播 IP，建议切换原生住宅/商宽节点")
+			add("strict_native", "高纯净模式提醒：当前出口为机房或广播 IP，建议切换原生住宅/商宽节点")
 		}
 	}
 
@@ -256,10 +322,38 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 		st.Headline = "主动防御守护中 · 当前环境安全"
 	}
 
-	// Active Interventions (cooldown-protected to avoid loops)
+	// Lead with the most severe reason so a "高危" alert never shows a mere notice.
+	st.Kinds = kinds
+	if len(kinds) > 0 {
+		st.Primary = kinds[0]
+	}
+	if critIdx > 0 {
+		st.Headline = triggers[critIdx]
+		st.Primary = kinds[critIdx]
+	}
+
+	// Calm/clear streak tracking drives both alert de-dup reset and auto-action back-off reset.
+	if critical {
+		e.calmSince = time.Time{}
+	} else if e.calmSince.IsZero() {
+		e.calmSince = now
+	}
+	if len(triggers) > 0 {
+		e.clearSince = time.Time{}
+	} else if e.clearSince.IsZero() {
+		e.clearSince = now
+	}
+	if !e.calmSince.IsZero() && now.Sub(e.calmSince) >= alertResetAfterClear {
+		e.autoActStreak = 0
+	}
+	if !e.clearSince.IsZero() && now.Sub(e.clearSince) >= alertResetAfterClear {
+		e.lastAlertKey = ""
+	}
+
+	// Active Interventions, with exponential back-off: if killing connections / switching
+	// nodes did not clear the critical state, retrying every cycle only breaks the network.
 	needResync := false
-	now := time.Now()
-	canAutoAct := now.Sub(e.lastAutoActAt) >= 45*time.Second
+	canAutoAct := e.lastAutoActAt.IsZero() || now.Sub(e.lastAutoActAt) >= autoActCooldown(e.autoActStreak-1)
 
 	clashAPI := r.Proxy.ClashAPI
 	clashSecret := r.Proxy.ClashSecret
@@ -267,47 +361,52 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 		clashAPI = cfg.ClashAPI
 		clashSecret = cfg.ClashSecret
 	}
-	if critical && canAutoAct && r.Proxy.ClashDetected && clashAPI != "" {
+	if critical && canAutoAct && r.Proxy.ClashDetected && clashAPI != "" && (cfg.AutoKillSwitch || cfg.AutoSwitchNode) {
 		ctrl := clash.New(clashAPI, clashSecret)
+		acted := false
 		if cfg.AutoKillSwitch {
 			if err := ctrl.CloseAllConnections(); err == nil {
 				st.ActionsTaken = append(st.ActionsTaken, "已自动熔断 Clash 活跃连接")
-				e.lastAutoActAt = now
+				acted = true
 			}
 		}
 		if cfg.AutoSwitchNode {
 			if newNode, err := ctrl.SwitchToSafeNode(cfg.BackupNode); err == nil {
 				st.ActionsTaken = append(st.ActionsTaken, "已自动切换至备用节点: "+newNode)
-				e.lastAutoActAt = now
+				acted = true
 				needResync = true
 			}
 		}
+		if acted {
+			e.lastAutoActAt = now
+			e.autoActStreak++
+			if e.autoActStreak > 1 {
+				st.ActionsTaken = append(st.ActionsTaken, fmt.Sprintf("风险未解除，下次自动处置将在 %s 后", fmtDuration(autoActCooldown(e.autoActStreak-1))))
+			}
+		}
 	}
 
-	// Native OS Notification (deduplicated with 45s cooldown for identical alerts)
-	if cfg.NotifyOnRisk && len(triggers) > 0 {
-		key := st.Level + "|" + triggers[0]
-		if key != e.lastNotifyKey || now.Sub(e.lastNotifyAt) >= 45*time.Second {
-			title := "LumaIP 主动防御提醒"
-			if critical {
-				title = "LumaIP 高危风控拦截"
-			}
-			body := triggers[0]
+	// Alert only when the situation changes (different level or set of reasons), when an
+	// intervention ran, or as a periodic reminder — not on every probe cycle.
+	if len(triggers) > 0 {
+		alertKey := st.Level + "|" + strings.Join(kinds, ",")
+		fresh := alertKey != e.lastAlertKey || now.Sub(e.lastAlertAt) >= alertRepeatInterval || len(st.ActionsTaken) > 0
+		if fresh {
+			body := st.Headline
 			if len(st.ActionsTaken) > 0 {
 				body += " · " + strings.Join(st.ActionsTaken, "，")
 			}
-			notify.Send(title, body)
-			e.lastNotifyKey = key
-			e.lastNotifyAt = now
+			if cfg.NotifyOnRisk && e.notifier != nil {
+				title := "LumaIP 主动防御提醒"
+				if critical {
+					title = "LumaIP 高危风控拦截"
+				}
+				e.notifier(title, body)
+			}
+			e.recordLocked(st.Level, body, now)
+			e.lastAlertKey = alertKey
+			e.lastAlertAt = now
 		}
-	}
-
-	if len(triggers) > 0 {
-		summary := triggers[0]
-		if len(st.ActionsTaken) > 0 {
-			summary += " · " + strings.Join(st.ActionsTaken, "，")
-		}
-		e.recordLocked(st.Level, summary, now)
 	}
 
 	if r.ExitIP != "" {
@@ -316,4 +415,11 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 	}
 	e.lastStatus = st
 	return st, needResync
+}
+
+func fmtDuration(d time.Duration) string {
+	if d >= time.Minute {
+		return fmt.Sprintf("%d 分钟", int(d.Round(time.Minute)/time.Minute))
+	}
+	return fmt.Sprintf("%d 秒", int(d/time.Second))
 }

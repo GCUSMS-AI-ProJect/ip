@@ -18,6 +18,7 @@ type Settings struct {
 	ClashAPI        string   `json:"clash_api"`
 	ClashSecret     string   `json:"clash_secret"`
 	TrustedIP       string   `json:"trusted_ip"`
+	TrustedCountry  string   `json:"trusted_country"` // country code of TrustedIP when it was locked
 	AutoKillSwitch  bool     `json:"auto_kill_switch"`
 	AutoSwitchNode  bool     `json:"auto_switch_node"`
 	BackupNode      string   `json:"backup_node"`

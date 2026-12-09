@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -381,11 +382,21 @@ func (a *App) OpenWebDashboard() {
 	wruntime.BrowserOpenURL(a.ctx, url)
 }
 
-func (a *App) OpenExternal(url string) {
-	if a.ctx == nil || url == "" {
+// OpenExternal only opens http(s) links, so a compromised page cannot launch
+// file://, custom protocol handlers or local executables via the binding.
+func (a *App) OpenExternal(rawURL string) {
+	if a.ctx == nil || !isSafeExternalURL(rawURL) {
 		return
 	}
-	wruntime.BrowserOpenURL(a.ctx, url)
+	wruntime.BrowserOpenURL(a.ctx, rawURL)
+}
+
+func isSafeExternalURL(rawURL string) bool {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || u.Host == "" {
+		return false
+	}
+	return u.Scheme == "https" || u.Scheme == "http"
 }
 
 func (a *App) CopyText(text string) error {
@@ -423,12 +434,15 @@ func (a *App) ToggleLockTrustedIP() (config.Settings, error) {
 	cfg := a.cfgStore.Get()
 	a.mu.RLock()
 	curIP := a.lastReport.ExitIP
+	curCC, _ := a.lastReport.Geo["country_code"].(string)
 	a.mu.RUnlock()
 
 	if cfg.TrustedIP != "" {
 		cfg.TrustedIP = ""
+		cfg.TrustedCountry = ""
 	} else if curIP != "" {
 		cfg.TrustedIP = curIP
+		cfg.TrustedCountry = strings.ToUpper(strings.TrimSpace(curCC))
 	}
 	return a.SaveSettings(cfg)
 }

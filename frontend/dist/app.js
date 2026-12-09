@@ -1,6 +1,9 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const goApp = () => window.go?.main?.App;
+  // Escape untrusted text (Clash node names, backend messages) before HTML interpolation.
+  const escapeHtml = (v) =>
+    String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   const I18N = {
     zh: {
@@ -152,6 +155,27 @@
       toastSwitching: "正在帮你切换线路...",
       toastSwitched: (n) => `已切换到 ${n}`,
       toastKilled: "已断开当前所有代理连接",
+      killConfirm: "再点一次确认",
+      guardMore: (n) => `+${n}`,
+      guardKinds: {
+        ip_lock: "出口 IP 已变化",
+        ip_lock_country: "出口跨国变化",
+        ip_jump_country: "出口跨国跳变",
+        ip_changed: "出口 IP 已切换",
+        restricted_region: "出口落入受限地区",
+        dns_leak: "DNS 泄露",
+        udp_leak: "UDP 泄露真实 IP",
+        ipv6_leak: "IPv6 偷跑",
+        region_whitelist: "出口不在允许地区",
+        dnsbl: "IP 命中黑名单",
+        low_score: "健康分过低",
+        ai_split: "AI 出口不一致",
+        local_dns: "本机 DNS 有隐患",
+        env_proxy: "终端可能直连",
+        timezone: "时区不一致",
+        proxy_header: "代理头泄露",
+        strict_native: "非原生住宅 IP",
+      },
       toastPinned: (ip) => `已记住当前 IP: ${ip}`,
       toastUnpinned: "已取消固定 IP",
       toastLang: "已切换为中文",
@@ -356,6 +380,27 @@
       toastSwitching: "Switching node...",
       toastSwitched: (n) => `Switched to ${n}`,
       toastKilled: "Active connections closed",
+      killConfirm: "Click again",
+      guardMore: (n) => `+${n}`,
+      guardKinds: {
+        ip_lock: "Exit IP changed",
+        ip_lock_country: "Exit moved country",
+        ip_jump_country: "Cross-country IP jump",
+        ip_changed: "Exit IP switched",
+        restricted_region: "Restricted exit region",
+        dns_leak: "DNS leak",
+        udp_leak: "UDP leaks real IP",
+        ipv6_leak: "IPv6 bypass leak",
+        region_whitelist: "Region not allowed",
+        dnsbl: "IP blacklisted",
+        low_score: "Low health score",
+        ai_split: "AI exits differ",
+        local_dns: "Local DNS risk",
+        env_proxy: "Terminal may bypass proxy",
+        timezone: "Timezone mismatch",
+        proxy_header: "Proxy header leak",
+        strict_native: "Not native residential IP",
+      },
       toastPinned: (ip) => `Pinned IP: ${ip}`,
       toastUnpinned: "IP unpinned",
       toastLang: "Switched to English",
@@ -727,7 +772,7 @@
         return wrap(`<rect width="24" height="16" fill="#da251d"/><polygon points="12,3.4 13.1,6.8 16.7,6.8 13.8,8.9 14.9,12.3 12,10.2 9.1,12.3 10.2,8.9 7.3,6.8 10.9,6.8" fill="#ffff00"/>`);
       default:
         return code
-          ? wrap(`<rect width="24" height="16" rx="2" fill="#334155"/><text x="12" y="11.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#f8fafc" font-family="system-ui,sans-serif">${code.slice(0, 2)}</text>`)
+          ? wrap(`<rect width="24" height="16" rx="2" fill="#334155"/><text x="12" y="11.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#f8fafc" font-family="system-ui,sans-serif">${escapeHtml(code.slice(0, 2))}</text>`)
           : "";
     }
   }
@@ -746,6 +791,7 @@
 
     if (r.proxy?.label) {
       $("proxy-label").textContent = r.proxy.label;
+      $("proxy-label").title = r.proxy.label; // full text when truncated
     }
     const clashReady = Boolean(r.proxy?.clash_detected);
     $("proxy-node-trigger")?.classList.toggle("is-clickable", clashReady);
@@ -778,6 +824,7 @@
     if (asnEl) {
       if (asnText) {
         asnEl.textContent = asnText;
+        asnEl.title = asnText;
         asnEl.classList.remove("hidden");
       } else {
         asnEl.classList.add("hidden");
@@ -822,7 +869,7 @@
             const delta = Number(it.delta || 0);
             const deltaTxt = delta < 0 ? `${delta}` : "✓";
             const cls = it.level === "bad" ? "is-bad" : it.level === "warn" ? "is-warn" : "is-good";
-            return `<div class="score-pop-item"><span class="score-pop-lbl">${it.label || ""}</span><span class="score-pop-delta tabular ${cls}">${deltaTxt}</span></div>`;
+            return `<div class="score-pop-item"><span class="score-pop-lbl">${escapeHtml(it.label)}</span><span class="score-pop-delta tabular ${cls}">${deltaTxt}</span></div>`;
           })
           .join("");
       } else {
@@ -934,7 +981,7 @@
     const riskList = $("risk-list");
     if (risks.length) {
       riskCard.classList.remove("hidden");
-      riskList.innerHTML = risks.map((x) => `<li>• ${x.message || x.code}</li>`).join("");
+      riskList.innerHTML = risks.map((x) => `<li>• ${escapeHtml(x.message || x.code)}</li>`).join("");
     } else {
       riskCard.classList.add("hidden");
       riskList.innerHTML = "";
@@ -966,6 +1013,13 @@
     updateSegThumb(containerId, instant);
   }
 
+  let guardExpanded = false;
+  function applyGuardExpanded() {
+    $("guard-bar")?.classList.toggle("is-expanded", guardExpanded);
+    $("guard-detail-list")?.classList.toggle("hidden", !guardExpanded);
+    $("guard-toggle")?.setAttribute("aria-expanded", String(guardExpanded));
+  }
+
   function renderGuardStatus(g) {
     if (!g) return;
     lastGuard = g;
@@ -989,7 +1043,42 @@
     if (bar) {
       bar.className = `card guard-bar is-${g.level || "safe"}${showAlert ? "" : " hidden"}`;
     }
-    if (headline) headline.textContent = g.headline || d.guardSafe;
+    // Short title from the trigger kind; the full (IP-laden) sentence becomes a one-line
+    // subtitle, and every trigger is listed when the bar is expanded.
+    const triggers = g.triggers || [];
+    const titleEl = $("guard-title");
+    const moreEl = $("guard-more");
+    const chevEl = $("guard-chev");
+    const listEl = $("guard-detail-list");
+    const toggleEl = $("guard-toggle");
+    const kindTitle = (k) => (k && d.guardKinds?.[k]) || "";
+    const title = kindTitle(g.primary) || g.headline || d.guardSafe;
+    if (titleEl) titleEl.textContent = title;
+    if (headline) {
+      const sub = g.headline && g.headline !== title ? g.headline : "";
+      headline.textContent = sub;
+      headline.title = sub;
+      headline.classList.toggle("hidden", !sub);
+    }
+    const extra = Math.max(0, triggers.length - 1);
+    if (moreEl) {
+      moreEl.textContent = extra ? d.guardMore(extra) : "";
+      moreEl.classList.toggle("hidden", !extra);
+    }
+    const expandable = triggers.length > 1 || (triggers.length === 1 && Boolean(g.headline && g.headline !== title));
+    if (chevEl) chevEl.classList.toggle("hidden", !expandable);
+    if (toggleEl) toggleEl.classList.toggle("is-expandable", expandable);
+    if (!expandable) guardExpanded = false;
+    if (listEl) {
+      const kinds = g.kinds || [];
+      listEl.innerHTML = triggers
+        .map((msg, i) => {
+          const kt = kindTitle(kinds[i]);
+          return `<li>${kt ? `<b>${escapeHtml(kt)}</b>` : ""}<span>${escapeHtml(msg)}</span></li>`;
+        })
+        .join("");
+    }
+    applyGuardExpanded();
 
     const showClashBtns = Boolean(g.clash_ready);
     if (switchBtn) switchBtn.classList.toggle("hidden", !showClashBtns);
@@ -1393,7 +1482,7 @@
           return;
         }
         listEl.innerHTML = res.nodes
-          .map((n) => `<button type="button" class="node-opt${n === res.now ? " active" : ""}" data-node="${n.replace(/"/g, "&quot;")}"><span class="node-opt-name">${n}</span>${n === res.now ? "<span>✓</span>" : ""}</button>`)
+          .map((n) => `<button type="button" class="node-opt${n === res.now ? " active" : ""}" data-node="${escapeHtml(n)}"><span class="node-opt-name" title="${escapeHtml(n)}">${escapeHtml(n)}</span>${n === res.now ? "<span>✓</span>" : ""}</button>`)
           .join("");
       } catch (_) {
         listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
@@ -1449,7 +1538,7 @@
         }
         const cur = $("set-backup-node")?.value.trim() || "";
         listEl.innerHTML = res.nodes
-          .map((n) => `<button type="button" class="node-opt${n === cur ? " active" : ""}" data-node="${n.replace(/"/g, "&quot;")}"><span class="node-opt-name">${n}</span>${n === cur ? "<span>✓</span>" : ""}</button>`)
+          .map((n) => `<button type="button" class="node-opt${n === cur ? " active" : ""}" data-node="${escapeHtml(n)}"><span class="node-opt-name" title="${escapeHtml(n)}">${escapeHtml(n)}</span>${n === cur ? "<span>✓</span>" : ""}</button>`)
           .join("");
       } catch (_) {
         listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
@@ -1535,7 +1624,32 @@
       }
     });
 
+    $("guard-toggle")?.addEventListener("click", () => {
+      if (!$("guard-toggle").classList.contains("is-expandable")) return;
+      guardExpanded = !guardExpanded;
+      applyGuardExpanded();
+    });
+
+    // Killing every proxy connection is disruptive: require a second click within 3s.
+    let killArmTimer = null;
+    const disarmKill = () => {
+      const b = $("btn-kill-conn");
+      clearTimeout(killArmTimer);
+      killArmTimer = null;
+      if (b) {
+        b.classList.remove("is-armed");
+        b.textContent = t().killConn;
+      }
+    };
     $("btn-kill-conn")?.addEventListener("click", async () => {
+      const b = $("btn-kill-conn");
+      if (!killArmTimer) {
+        b.classList.add("is-armed");
+        b.textContent = t().killConfirm;
+        killArmTimer = setTimeout(disarmKill, 3000);
+        return;
+      }
+      disarmKill();
       try {
         await goApp()?.KillConnectionsNow();
         showToast(t().toastKilled);
@@ -1607,7 +1721,7 @@
       return;
     }
     el.innerHTML = items
-      .map((ev) => `<div class="hist-item"><span class="hist-dot is-${ev.level || "info"}"></span><span class="hist-time tabular">${ev.time || ""}</span><span class="hist-msg">${ev.summary || ""}</span></div>`)
+      .map((ev) => `<div class="hist-item"><span class="hist-dot is-${escapeHtml(ev.level || "info")}"></span><span class="hist-time tabular">${escapeHtml(ev.time)}</span><span class="hist-msg">${escapeHtml(ev.summary)}</span></div>`)
       .join("");
   }
 

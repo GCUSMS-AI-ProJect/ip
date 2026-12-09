@@ -378,6 +378,14 @@ html, body {
 .geo-chip.is-asn {
   color: var(--muted);
   font-weight: 500;
+  /* one line; long ISP names get an ellipsis (full text in the title tooltip) */
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
 }
 
 .geo-chip.is-badge {
@@ -627,9 +635,20 @@ html, body {
   color: var(--blue);
 }
 
+/* The label must be allowed to shrink below its text width, otherwise a long node name
+   pushes the chevron past the button's clip edge. */
+#proxy-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
 .proxy-chev {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
   color: var(--muted);
   transition: transform 0.18s var(--spring);
@@ -940,6 +959,103 @@ html, body {
   gap: 7px;
   min-width: 0;
   flex: 1;
+  /* button reset */
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.guard-status.is-expandable {
+  cursor: pointer;
+}
+
+.guard-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.guard-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.guard-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.4;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guard-more {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+
+.guard-chev {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.18s var(--spring);
+}
+
+.guard-bar.is-expanded .guard-chev {
+  transform: rotate(180deg);
+}
+
+.guard-status.is-expandable:hover .guard-title {
+  color: var(--blue);
+}
+
+.guard-detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 0 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.guard-detail-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.guard-detail-list li b {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.guard-btn.is-danger.is-armed {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
 }
 
 .guard-dot {
@@ -955,12 +1071,19 @@ html, body {
 .guard-bar.is-critical .guard-dot { background: var(--red); }
 
 .guard-headline {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
-  color: var(--text);
+  color: var(--muted);
   line-height: 1.4;
-  white-space: normal;
-  word-break: break-word;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Expanded: the detail list carries the full text, so drop the redundant subtitle. */
+.guard-bar.is-expanded .guard-headline {
+  display: none;
 }
 
 .guard-actions {

@@ -99,15 +99,23 @@
       <!-- Active Defense Alert Bar (only shown on warn / critical or active intervention) -->
       <section class="card guard-bar is-safe hidden" id="guard-bar">
         <div class="guard-top">
-          <div class="guard-status">
+          <button type="button" class="guard-status" id="guard-toggle" aria-expanded="false">
             <span class="guard-dot" id="guard-dot"></span>
-            <span class="guard-headline" id="guard-headline">主动防御守护中</span>
-          </div>
+            <span class="guard-text">
+              <span class="guard-title-row">
+                <span class="guard-title" id="guard-title">主动防御守护中</span>
+                <span class="guard-more hidden" id="guard-more"></span>
+                <svg class="guard-chev hidden" id="guard-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+              </span>
+              <span class="guard-headline" id="guard-headline"></span>
+            </span>
+          </button>
           <div class="guard-actions">
             <button type="button" class="guard-btn hidden" id="btn-switch-node" title="通过 Clash 自动切到另一条安全线路">换条线路</button>
             <button type="button" class="guard-btn is-danger hidden" id="btn-kill-conn" title="马上断开当前所有代理连接，防止暴露真实位置">立即断连</button>
           </div>
         </div>
+        <ul class="guard-detail-list hidden" id="guard-detail-list"></ul>
         <div class="guard-action-log hidden" id="guard-action-log"></div>
       </section>
 
