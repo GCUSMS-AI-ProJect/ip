@@ -1,6 +1,6 @@
 <div align="center">
   <img src="build/appicon.png" width="84" height="84" alt="LumaIP Logo" />
-  <h1>LumaIP</h1>
+  <h1>LumaIP · 棱镜</h1>
   <p><strong>轻量跨平台代理安全与 AI 网络环境监测伴侣</strong></p>
 
   <p>
