@@ -15,7 +15,7 @@ type Settings struct {
 	MaskIP          bool     `json:"mask_ip"`
 	Theme           string   `json:"theme"`          // "system" | "light" | "dark"
 	Language        string   `json:"language"`       // "zh" | "en"
-	WindowOpacity   int      `json:"window_opacity"` // panel opacity %: 55 | 70 | 85 | 100
+	WindowOpacity   int      `json:"window_opacity"` // panel opacity %, 30-100 (slider)
 	ClashAPI        string   `json:"clash_api"`
 	ClashSecret     string   `json:"clash_secret"`
 	TrustedIP       string   `json:"trusted_ip"`
@@ -153,11 +153,15 @@ func (s *Store) Save(cfg Settings) error {
 	return os.WriteFile(s.path, data, 0o644)
 }
 
-// normOpacity keeps the window opacity on one of the levels the Preferences page offers.
+// normOpacity keeps the window opacity inside the slider range (30-100%); 0 or junk -> 85.
 func normOpacity(v int) int {
-	switch v {
-	case 55, 70, 85, 100:
-		return v
+	switch {
+	case v <= 0:
+		return 85
+	case v < 30:
+		return 30
+	case v > 100:
+		return 100
 	}
-	return 85
+	return v
 }

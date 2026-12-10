@@ -2635,3 +2635,59 @@ body {
 .acct-logout:active { transform: scale(0.94); }
 
 .primary-btn:disabled { opacity: 0.55; cursor: default; }
+
+/* ================================================================
+   Window opacity slider (Preferences > Appearance)
+   iOS-style: thin track, blue fill up to the thumb, white round thumb.
+   --pct (0-100%) is set from JS so the fill follows the value.
+   ================================================================ */
+.opacity-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.opacity-slider input[type="range"] {
+  --pct: 78.6%;
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.opacity-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--blue) 0 var(--pct), var(--surface-subtle) var(--pct) 100%);
+}
+.opacity-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.2);
+  transition: transform 0.18s var(--spring);
+}
+.opacity-slider input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(0.92);
+}
+.opacity-slider input[type="range"]:focus-visible {
+  outline: none;
+}
+.opacity-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.35), 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+.opacity-value {
+  flex: none;
+  min-width: 42px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}

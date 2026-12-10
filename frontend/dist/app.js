@@ -723,8 +723,7 @@
     setText("#lbl-autoswitch-title", d.autoSwitchTitle);
     setText("#lbl-opacity-title", d.opacityTitle);
     setText("#lbl-opacity-sub", d.opacitySub);
-    const solidBtn = document.querySelector("#seg-opacity .seg-btn[data-val=\"100\"]");
-    if (solidBtn) solidBtn.textContent = d.opacitySolid;
+    updateOpacityLabel();
     setText("#lbl-autoswitch-sub", d.autoSwitchSub);
     setText("#lbl-ipv6-title", d.ipv6Title);
     setText("#lbl-ipv6-sub", d.ipv6Sub);
@@ -769,7 +768,6 @@
     requestAnimationFrame(() => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
-      updateSegThumb("seg-opacity", true);
       updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
@@ -800,9 +798,20 @@
 
   // Window opacity (Preferences): the window itself is transparent, the panel and cards use this
   // alpha, so the screen behind the app shows through. 100 = solid.
+  function opacityValue() {
+    const v = Math.round(Number(settings.window_opacity));
+    return v >= 30 && v <= 100 ? v : 85;
+  }
+  function updateOpacityLabel() {
+    const v = opacityValue();
+    const out = $("opacity-value");
+    if (out) out.textContent = v >= 100 ? t().opacitySolid : `${v}%`;
+    const range = $("set-opacity");
+    if (range) range.style.setProperty("--pct", `${((v - 30) / 70) * 100}%`);
+  }
   function applyOpacity() {
-    const v = [55, 70, 85, 100].includes(Number(settings.window_opacity)) ? Number(settings.window_opacity) : 85;
-    document.documentElement.style.setProperty("--glass-a", String(v / 100));
+    document.documentElement.style.setProperty("--glass-a", String(opacityValue() / 100));
+    updateOpacityLabel();
   }
 
   // Live feedback while a check runs: the shell gets .is-syncing (sliding line, scanning orb ring,
@@ -1365,7 +1374,6 @@
       requestAnimationFrame(() => {
         updateSegThumb("seg-interval", true);
         updateSegThumb("seg-theme", true);
-        updateSegThumb("seg-opacity", true);
         updateSegThumb("seg-lang", true);
       });
     } else if (paneKey === "guard") {
@@ -1410,7 +1418,8 @@
     $("set-backup-node").title = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
     setSegValue("seg-theme", settings.theme || "system", true);
-    setSegValue("seg-opacity", String(settings.window_opacity || 85), true);
+    if ($("set-opacity")) $("set-opacity").value = String(opacityValue());
+    updateOpacityLabel();
     setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
     setSegValue("seg-sensitivity", settings.min_health_score || 65, true);
     renderRegionChips();
@@ -1421,7 +1430,6 @@
       updateSettingsNavIndicator(true);
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
-      updateSegThumb("seg-opacity", true);
       updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
@@ -1701,11 +1709,13 @@
     $("set-autoswitch")?.addEventListener("change", (e) => {
       autoSaveSettings({ auto_switch_node: Boolean(e.target.checked) });
     });
-    $("seg-opacity")?.addEventListener("click", (e) => {
-      const btn = e.target.closest(".seg-btn");
-      if (!btn) return;
-      setSegValue("seg-opacity", btn.dataset.val);
-      settings.window_opacity = Number(btn.dataset.val);
+    // Opacity slider: the window follows the thumb live; the value is saved when it is released.
+    $("set-opacity")?.addEventListener("input", (e) => {
+      settings.window_opacity = Number(e.target.value);
+      applyOpacity();
+    });
+    $("set-opacity")?.addEventListener("change", (e) => {
+      settings.window_opacity = Number(e.target.value);
       applyOpacity();
       autoSaveSettings({ window_opacity: settings.window_opacity });
     });
@@ -1873,7 +1883,6 @@
     window.addEventListener("resize", () => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
-      updateSegThumb("seg-opacity", true);
       updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });

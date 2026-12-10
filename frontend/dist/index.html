@@ -318,12 +318,9 @@
                   <div class="row-title" id="lbl-opacity-title">窗口透明度</div>
                   <div class="row-sub" id="lbl-opacity-sub">透过软件看到背后的屏幕</div>
                 </div>
-                <div class="seg-control" id="seg-opacity" role="radiogroup" aria-label="窗口透明度">
-                  <span class="seg-thumb" aria-hidden="true"></span>
-                  <button type="button" class="seg-btn" data-val="100">不透明</button>
-                  <button type="button" class="seg-btn active" data-val="85">85%</button>
-                  <button type="button" class="seg-btn" data-val="70">70%</button>
-                  <button type="button" class="seg-btn" data-val="55">55%</button>
+                <div class="opacity-slider">
+                  <input type="range" id="set-opacity" min="30" max="100" step="1" value="85" aria-label="窗口透明度" />
+                  <span class="opacity-value tabular" id="opacity-value">85%</span>
                 </div>
               </div>
               <div class="list-row stack">
