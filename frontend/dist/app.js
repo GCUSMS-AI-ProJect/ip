@@ -239,8 +239,8 @@
       historyEmpty: "暂无异常或线路变动记录",
       pickNode: "选择节点 ▾",
       quickSwitchHead: "快速切换 Clash 节点",
-      pickPurest: "✨ 一键优选",
-      pickingPurest: "正在测速优选...",
+      pickPurest: "择优节点",
+      pickingPurest: "正在择优…",
       toastPurestOk: (n, ms) => `已优选 ${n} (${ms}ms)`,
       hygieneHead: "环境纯净度维护（可选）",
       flushDnsBtn: "立即清 DNS",
@@ -511,7 +511,7 @@
       historyEmpty: "No alerts or IP changes yet",
       pickNode: "Pick Node ▾",
       quickSwitchHead: "Switch Clash Node",
-      pickPurest: "✨ Auto Pick",
+      pickPurest: "Best Node",
       pickingPurest: "Testing nodes...",
       toastPurestOk: (n, ms) => `Selected ${n} (${ms}ms)`,
       hygieneHead: "IP Purity Hygiene (Optional)",
@@ -640,7 +640,7 @@
     setText("#btn-clear-history", d.historyClear);
     setText("#btn-pick-backup", d.pickNode);
     setText("#node-pop-head", d.quickSwitchHead);
-    setText("#btn-pick-purest", d.pickPurest);
+    setText("#pick-purest-label", d.pickPurest);
     setText("#lbl-hygiene-head", d.hygieneHead);
     setText("#btn-flush-dns", d.flushDnsBtn);
     setText("#lbl-localdns-title", d.localDnsTitle);
@@ -1942,7 +1942,7 @@
     $("btn-pick-purest")?.addEventListener("click", async (e) => {
       e.stopPropagation();
       const btn = $("btn-pick-purest");
-      if (btn) { btn.disabled = true; btn.textContent = t().pickingPurest; }
+      if (btn) { btn.disabled = true; btn.classList.add("is-busy"); $("pick-purest-label").textContent = t().pickingPurest; }
       try {
         const res = await goApp()?.PickPurestClashNode();
         nodePop?.classList.add("hidden");
@@ -1951,7 +1951,7 @@
       } catch (err) {
         showToast(String(err || "Error"));
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = t().pickPurest; }
+        if (btn) { btn.disabled = false; btn.classList.remove("is-busy"); $("pick-purest-label").textContent = t().pickPurest; }
       }
     });
 

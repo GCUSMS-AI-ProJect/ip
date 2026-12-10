@@ -211,7 +211,6 @@ body {
 .icon-btn.tool-btn:hover {
   background: var(--surface-subtle);
   color: var(--text);
-  transform: translateY(-1px);
 }
 
 .icon-btn.tool-btn.is-active {
@@ -336,7 +335,6 @@ body {
 .hero-tool-btn:hover {
   background: var(--surface-subtle);
   color: var(--text);
-  transform: translateY(-1px);
 }
 
 .hero-tool-btn:active {
@@ -751,6 +749,9 @@ body {
 }
 
 .purest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: 1px solid rgba(10, 132, 255, 0.3);
   background: rgba(10, 132, 255, 0.12);
   color: var(--blue);
@@ -765,11 +766,34 @@ body {
 
 .purest-btn:hover {
   background: rgba(10, 132, 255, 0.2);
-  transform: translateY(-1px);
 }
 
 .purest-btn:active {
   transform: scale(0.94);
+}
+
+.purest-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* While testing, the needle sweeps so the wait reads as work in progress. */
+.purest-btn.is-busy { cursor: progress; opacity: 0.85; }
+.purest-btn.is-busy .purest-icon path:first-child {
+  transform-origin: 12px 14px;
+  animation: needleSweep 0.9s ease-in-out infinite alternate;
+}
+@keyframes needleSweep {
+  from { transform: rotate(-80deg); }
+  to { transform: rotate(20deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .purest-btn.is-busy .purest-icon path:first-child { animation: none; }
 }
 
 .node-pop-list {
@@ -1603,7 +1627,6 @@ body {
 .rchip:hover {
   color: var(--text);
   background: var(--surface);
-  transform: translateY(-1px);
 }
 
 .rchip:active {
@@ -1865,7 +1888,6 @@ body {
 
 .logout-mini-btn:hover {
   background: rgba(255, 69, 58, 0.18);
-  transform: translateY(-1px);
 }
 
 .logout-mini-btn:active {
@@ -2008,7 +2030,6 @@ body {
 .footer-settings-btn:hover {
   background: var(--surface-subtle);
   color: var(--text);
-  transform: translateY(-1px);
 }
 
 .footer-settings-btn:active {
