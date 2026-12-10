@@ -15,6 +15,7 @@ type Settings struct {
 	MaskIP          bool     `json:"mask_ip"`
 	Theme           string   `json:"theme"`    // "system" | "light" | "dark"
 	Language        string   `json:"language"` // "zh" | "en"
+	OpaqueWindow    bool     `json:"opaque_window"` // false = frosted glass (default)
 	ClashAPI        string   `json:"clash_api"`
 	ClashSecret     string   `json:"clash_secret"`
 	TrustedIP       string   `json:"trusted_ip"`

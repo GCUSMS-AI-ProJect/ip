@@ -33,7 +33,9 @@ func main() {
 				app.ShowWindow()
 			},
 		},
-		BackgroundColour:  &options.RGBA{R: 245, G: 245, B: 247, A: 255},
+		// Transparent: the page draws a rounded panel inside a gutter where the score glow spills
+		// out; the OS backdrop (Acrylic / blur-behind / vibrancy) gives the frosted glass.
+		BackgroundColour:  &options.RGBA{R: 245, G: 245, B: 247, A: 0},
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
@@ -44,9 +46,9 @@ func main() {
 			app,
 		},
 		Windows: &windows.Options{
-			WebviewIsTransparent: false,
-			WindowIsTranslucent:  true,
-			BackdropType:         windows.Auto,
+			WebviewIsTransparent: true,
+			WindowIsTranslucent:  true,  // Win11 22H2+: Acrylic; older (Win10): DWM blur-behind
+			BackdropType:         windows.Acrylic,
 			Theme:                windows.SystemDefault,
 		},
 		Mac: &mac.Options{

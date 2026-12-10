@@ -17,6 +17,7 @@
   --chip-border: rgba(0, 0, 0, 0.05);
   --radius: 14px;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --shell-bg: var(--bg);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -63,6 +64,29 @@
   color-scheme: light;
 }
 
+/* Frosted glass (default on): the OS blurs what is behind the window (Windows Acrylic /
+   blur-behind, macOS vibrancy); the panel and cards only lower their opacity so it shows through. */
+:root.is-glass {
+  --shell-bg: rgba(245, 245, 247, 0.66);
+  --surface: rgba(255, 255, 255, 0.62);
+  --chip-bg: rgba(242, 242, 247, 0.62);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root.is-glass[data-theme="system"] {
+    --shell-bg: rgba(28, 28, 30, 0.6);
+    --surface: rgba(52, 52, 56, 0.52);
+    --chip-bg: rgba(255, 255, 255, 0.08);
+    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.22);
+  }
+}
+:root.is-glass[data-theme="dark"] {
+  --shell-bg: rgba(28, 28, 30, 0.6);
+  --surface: rgba(52, 52, 56, 0.52);
+  --chip-bg: rgba(255, 255, 255, 0.08);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -72,7 +96,7 @@
 
 html, body {
   height: 100%;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
   font-size: 13px;
@@ -89,10 +113,19 @@ html, body {
   display: none !important;
 }
 
+body {
+  /* Transparent gutter around the panel: the score glow spills out into it. */
+  padding: var(--edge-gap);
+}
+
 .shell {
   height: 100%;
   display: flex;
   flex-direction: column;
+  border-radius: var(--panel-radius);
+  background: var(--shell-bg);
+  overflow: hidden;
+  transition: background-color 0.3s ease;
 }
 
 /* Top Bar (integrated draggable titlebar for frameless window) */
@@ -2287,11 +2320,13 @@ html, body {
 }
 
 /* ================================================================
-   Window-edge neon frame (replaces the topbar sweep line)
-   - At rest: a soft hairline + feathered inner glow in the live score color.
+   Panel-edge neon frame
+   The window is transparent; the panel sits inside a --edge-gap gutter and its edge
+   glows OUTWARD into that gutter (feather fades away from the panel, not into it).
+   - At rest: a soft hairline + outer glow that breathes slowly in the live score color.
    - While checking: a brighter arc of the same color travels around the edge,
      with a blurred halo. Restrained: low alpha, slow, no flashing.
-   --frame-rgb is set from the score (JS); --frame-radius matches the OS window corners.
+   --frame-rgb is set from the score (JS).
    ================================================================ */
 @property --frame-angle {
   syntax: "<angle>";
@@ -2301,26 +2336,28 @@ html, body {
 
 :root {
   --frame-rgb: 10, 132, 255;
-  --frame-radius: 8px;
+  --edge-gap: 10px;
+  --panel-radius: 12px;
 }
 
+/* Fixed (not absolute) so the .shell's overflow clip does not cut the outer glow. */
 .score-frame {
   position: fixed;
-  inset: 0;
+  inset: var(--edge-gap);
   z-index: 9000;
   pointer-events: none;
-  border-radius: var(--frame-radius);
-  border: 1.5px solid rgba(var(--frame-rgb), 0.42);
+  border-radius: var(--panel-radius);
+  border: 1px solid rgba(var(--frame-rgb), 0.42);
   box-shadow:
-    inset 0 0 8px 0 rgba(var(--frame-rgb), 0.30),
-    inset 0 0 26px 2px rgba(var(--frame-rgb), 0.10);
+    0 0 3px 0 rgba(var(--frame-rgb), 0.28),
+    0 0 9px 1px rgba(var(--frame-rgb), 0.12);
   transition: border-color 0.8s ease, box-shadow 0.8s ease;
 }
 
-/* Traveling highlight: conic gradient clipped to a 3px ring. */
+/* Traveling highlight: conic gradient clipped to a 3px ring just outside the panel edge. */
 .frame-ring {
   position: absolute;
-  inset: -1.5px;
+  inset: -3px;
   border-radius: inherit;
   padding: 3px;
   background: conic-gradient(
@@ -2342,9 +2379,9 @@ html, body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  filter: blur(7px);
+  filter: blur(5px);
 }
-.frame-glow .frame-ring { padding: 4px; }
+.frame-glow .frame-ring { inset: -5px; padding: 5px; }
 
 .score-frame .frame-ring,
 .score-frame .frame-glow {
@@ -2362,17 +2399,17 @@ html, body {
   to { --frame-angle: 360deg; }
 }
 
-/* At rest (check finished): the edge breathes slowly in the score color.
+/* At rest (check finished): the edge breathes slowly in the score color, glowing outward.
    A separate glow layer fades in and out so only opacity animates (cheap, smooth). */
 .score-frame::after {
   content: "";
   position: absolute;
-  inset: -1.5px;
+  inset: -1px;
   border-radius: inherit;
-  border: 1.5px solid rgba(var(--frame-rgb), 0.5);
+  border: 1px solid rgba(var(--frame-rgb), 0.55);
   box-shadow:
-    inset 0 0 12px 1px rgba(var(--frame-rgb), 0.32),
-    inset 0 0 34px 4px rgba(var(--frame-rgb), 0.12);
+    0 0 4px 0 rgba(var(--frame-rgb), 0.42),
+    0 0 10px 2px rgba(var(--frame-rgb), 0.2);
   opacity: 0;
   transition: opacity 0.8s ease;
 }

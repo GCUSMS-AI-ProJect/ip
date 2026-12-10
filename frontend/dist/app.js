@@ -148,6 +148,8 @@
       intervalSub: "后台自动检测频率",
       themeTitle: "外观主题",
       themeSub: "实时切换深浅色",
+      glassTitle: "毛玻璃质感",
+      glassSub: "窗口半透明，透出桌面的模糊背景",
       themeSystem: "跟随系统",
       themeLight: "浅色",
       themeDark: "深色",
@@ -417,6 +419,8 @@
       intervalSub: "Background auto-check frequency",
       themeTitle: "Appearance",
       themeSub: "Switch Light / Dark mode",
+      glassTitle: "Frosted Glass",
+      glassSub: "Translucent window with a blurred desktop behind it",
       themeSystem: "System",
       themeLight: "Light",
       themeDark: "Dark",
@@ -715,6 +719,8 @@
     setText("#lbl-kill-title", d.killTitle);
     setText("#lbl-kill-sub", d.killSub);
     setText("#lbl-autoswitch-title", d.autoSwitchTitle);
+    setText("#lbl-glass-title", d.glassTitle);
+    setText("#lbl-glass-sub", d.glassSub);
     setText("#lbl-autoswitch-sub", d.autoSwitchSub);
     setText("#lbl-ipv6-title", d.ipv6Title);
     setText("#lbl-ipv6-sub", d.ipv6Sub);
@@ -785,6 +791,12 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme || "system");
+  }
+
+  // Frosted glass is on unless the user turned it off (opaque_window). The OS supplies the blur;
+  // CSS only makes the panel translucent.
+  function applyGlass() {
+    document.documentElement.classList.toggle("is-glass", !settings.opaque_window);
   }
 
   // Live feedback while a check runs: the shell gets .is-syncing (sliding line, scanning orb ring,
@@ -858,19 +870,6 @@
   function setFrameTone(tone) {
     document.documentElement.style.setProperty("--frame-rgb", FRAME_RGB[tone] || FRAME_RGB["is-ok"]);
   }
-
-  // Match the frame to the OS window corners: macOS ~10px, Windows 11 8px, Windows 10 square.
-  async function initFrameRadius() {
-    const root = document.documentElement.style;
-    const ua = navigator.userAgent || "";
-    if (/Mac OS X/.test(ua)) { root.setProperty("--frame-radius", "10px"); return; }
-    try {
-      const hi = await navigator.userAgentData?.getHighEntropyValues?.(["platformVersion"]);
-      const major = parseInt(String(hi?.platformVersion || "").split(".")[0], 10);
-      if (major > 0 && major < 13) root.setProperty("--frame-radius", "0px"); // Windows 10
-    } catch (_) {}
-  }
-  initFrameRadius();
 
   // Country name in the UI language (backend sends Chinese names regardless of language).
   function countryName(cc, fallback) {
@@ -1392,6 +1391,7 @@
     $("set-notify").checked = settings.notify_on_risk !== false;
     $("set-autokill").checked = Boolean(settings.auto_kill_switch);
     $("set-autoswitch").checked = Boolean(settings.auto_switch_node);
+    if ($("set-glass")) $("set-glass").checked = !settings.opaque_window;
     if ($("set-ipv6leak")) $("set-ipv6leak").checked = settings.check_ipv6_leak !== false;
     if ($("set-aisplit")) $("set-aisplit").checked = Boolean(settings.check_ai_split);
     if ($("set-localdns")) $("set-localdns").checked = settings.check_local_dns !== false;
@@ -1692,6 +1692,11 @@
     });
     $("set-autoswitch")?.addEventListener("change", (e) => {
       autoSaveSettings({ auto_switch_node: Boolean(e.target.checked) });
+    });
+    $("set-glass")?.addEventListener("change", (e) => {
+      settings.opaque_window = !e.target.checked;
+      applyGlass();
+      autoSaveSettings({ opaque_window: settings.opaque_window });
     });
     $("set-ipv6leak")?.addEventListener("change", (e) => {
       const on = Boolean(e.target.checked);
@@ -2217,6 +2222,7 @@
       if (s) {
         settings = s;
         applyTheme(settings.theme);
+        applyGlass();
         syncMaskIcon();
       }
       applyLanguage();
