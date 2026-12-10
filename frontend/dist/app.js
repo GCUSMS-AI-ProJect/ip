@@ -282,7 +282,7 @@
       howIntro: "所有检测都从你的电脑发起，经过你当前的代理线路，模拟网站看到的你。结果反映的是检测那一刻的线路状况。",
       howItems: [
         { t: "出口 IP 与归属地", d: "通过当前代理访问 Cloudflare 的 /cdn-cgi/trace，读取 Cloudflare 看到的 IP 和国家。这就是各网站看到的你。" },
-        { t: "AI 节点可用性", d: "经当前代理分别请求 Claude、ChatGPT、Gemini、Grok、OpenRouter 的网站图标（不登录、不调用接口）。返回任意非 5xx 状态即为可达。延迟是包含代理转发和 TLS 握手的完整往返，超过 800 ms 标为橙色。每次请求最多等 8 秒：等满仍无响应判为超时；连接被中断这类快速失败会换新连接重试一次，两次都失败才判为不可达。" },
+        { t: "AI 节点可用性", d: "经当前代理访问这 5 个网站：Claude、ChatGPT、Grok、OpenRouter 请求 Cloudflare 的 /cdn-cgi/trace（同时得到该站看到的出口 IP），Gemini 请求网站图标；不登录、不调用接口，哪个先返回就先显示。返回任意非 5xx 状态即为可达。延迟是包含代理转发和 TLS 握手的完整往返，超过 800 ms 标为橙色。每次请求最多等 8 秒：等满仍无响应判为超时；连接被中断这类快速失败会换新连接重试一次，两次都失败才判为不可达。" },
         { t: "为什么有时可达、有时不可达", d: "这项检测反映的是那一刻节点的状况。节点抖动、连接被掐断或高峰拥堵时，请求可能超时。所有站点同时不可达，通常是节点或网络的问题，而不是网站本身；连续多次不可达才值得换节点。" },
         { t: "AI 分流一致性", d: "分别读取 claude.ai、chatgpt.com、grok.com、openrouter.ai 看到的出口 IP。不一致说明分流规则把它们送到了不同线路。" },
         { t: "DNS 泄露", d: "经当前代理解析专用检测域名（edns.ip-api.com），查看实际发起查询的 DNS 服务器。服务器所在国家与出口不一致即视为泄露。" },
@@ -577,7 +577,7 @@
       howIntro: "Every check starts on your computer and goes through your current proxy route, so it sees you the way websites do. Results reflect the route at the moment of the check.",
       howItems: [
         { t: "Exit IP and location", d: "Requests Cloudflare's /cdn-cgi/trace through the current proxy and reads the IP and country Cloudflare sees. This is how websites see you." },
-        { t: "AI node availability", d: "Requests the favicon of Claude, ChatGPT, Gemini, Grok and OpenRouter through the current proxy (no sign-in, no API calls). Any non-5xx status counts as reachable. Latency is the full round trip including the proxy hop and TLS handshake; above 800 ms it turns orange. Each request waits up to 8 s; no answer by then is a timeout. Fast failures such as a dropped connection are retried once on a fresh connection, and only two failures mark a site unreachable." },
+        { t: "AI node availability", d: "Contacts the 5 sites through the current proxy: Claude, ChatGPT, Grok and OpenRouter via Cloudflare's /cdn-cgi/trace (which also gives the exit IP each site sees), Gemini via its favicon. No sign-in, no API calls; each result shows as soon as it arrives. Any non-5xx status counts as reachable. Latency is the full round trip including the proxy hop and TLS handshake; above 800 ms it turns orange. Each request waits up to 8 s; no answer by then is a timeout. Fast failures such as a dropped connection are retried once on a fresh connection, and only two failures mark a site unreachable." },
         { t: "Why a site is sometimes unreachable", d: "This check reflects the node at that moment. Jitter, dropped connections or peak-hour congestion can make a request time out. If every site fails at once, the node or network is usually the cause, not the sites. Switch nodes only when failures repeat over several checks." },
         { t: "AI routing consistency", d: "Reads the exit IP seen by claude.ai, chatgpt.com, grok.com and openrouter.ai. Different IPs mean your routing rules send them over different lines." },
         { t: "DNS leak", d: "Resolves a dedicated test domain (edns.ip-api.com) through the current proxy to find which DNS server actually asked. A server in a different country from your exit counts as a leak." },
@@ -889,6 +889,8 @@
     on = Boolean(on);
     if (btn) btn.classList.toggle("is-spinning", on);
     $("shell")?.classList.toggle("is-syncing", on);
+    // A new round: keep the last AI results visible but dimmed until each fresh one arrives.
+    if (on) AI_SITES.forEach(([k]) => { $(`meta-${k}`)?.classList.add("is-stale"); $(`dot-${k}`)?.classList.add("is-stale"); });
     clearInterval(syncStepTimer);
     syncStepTimer = null;
     if (!on || !sub) return;
@@ -917,6 +919,7 @@
     const dot = $(`dot-${key}`);
     const meta = $(`meta-${key}`);
     if (!dot || !meta) return;
+    meta.classList.remove("is-stale");
     if (!info) {
       dot.className = "dot is-idle";
       meta.textContent = "--";
@@ -2349,6 +2352,13 @@
     if (window.runtime?.EventsOn) {
       window.runtime.EventsOn("prism:syncing", (flag) => setSpinning(flag));
       window.runtime.EventsOn("prism:report", (rep) => renderReport(rep));
+      // Each AI site reports as soon as it answers (or times out); the full report follows.
+      window.runtime.EventsOn("prism:probe", (p) => {
+        if (!p?.name) return;
+        renderAiTile(p.name, { reachable: p.reachable, latency_ms: p.latency_ms, attempts: p.attempts, reason: p.reason });
+        const tile = $(`meta-${p.name}`)?.closest(".ai-row, .ai-tile, li, .list-row");
+        tile?.classList.remove("just-in"); void tile?.offsetWidth; tile?.classList.add("just-in");
+      });
       window.runtime.EventsOn("prism:guard", (g) => {
         renderGuardStatus(g);
         if ($("spane-guard")?.classList.contains("active")) loadDefenseHistory();

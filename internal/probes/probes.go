@@ -88,15 +88,48 @@ func parseTrace(body string) (ip, loc string) {
 // evidence, so it is retried once on a fresh connection. A timeout is not retried: waiting the
 // full budget (aiProbeTimeout) with no answer is already strong evidence.
 func probeReachable(client *http.Client, url string) EndpointProbe {
-	p := probeOnce(client, url)
+	_, p := retryProbe(func() (string, EndpointProbe) { return "", probeOnce(client, url) })
+	return p
+}
+
+// probeTrace is probeReachable for a Cloudflare-fronted site: a GET of /cdn-cgi/trace, which also
+// returns the exit IP that site sees.
+func probeTrace(client *http.Client, url string) (string, EndpointProbe) {
+	return retryProbe(func() (string, EndpointProbe) { return traceOnce(client, url) })
+}
+
+// retryProbe applies the retry rule shared by the reachability probes.
+func retryProbe(once func() (string, EndpointProbe)) (string, EndpointProbe) {
+	ip, p := once()
 	if p.OK || p.Reason == "timeout" {
 		p.Attempts = 1
-		return p
+		return ip, p
 	}
 	time.Sleep(400 * time.Millisecond)
-	p = probeOnce(client, url)
+	ip, p = once()
 	p.Attempts = 2
-	return p
+	return ip, p
+}
+
+func traceOnce(client *http.Client, url string) (string, EndpointProbe) {
+	t0 := time.Now()
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return "", EndpointProbe{Reason: "error"}
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 LumaIP/1.0")
+	resp, err := client.Do(req)
+	ms := time.Since(t0).Milliseconds()
+	if err != nil {
+		return "", EndpointProbe{LatencyMs: ms, Reason: failReason(err)}
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 500 {
+		return "", EndpointProbe{LatencyMs: ms, Reason: "http_5xx"}
+	}
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	ip, _ := parseTrace(string(body))
+	return ip, EndpointProbe{OK: true, LatencyMs: ms}
 }
 
 // aiProbeTimeout is how long one AI reachability request may take before it counts as a timeout.
@@ -281,7 +314,17 @@ func msg(lang, zh, en string) string {
 }
 
 // RunFullAudit executes all local native probes concurrently and posts to LumaIP /v1/client/audit.
-func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) AuditReport {
+// ProbeFunc receives each AI reachability result as soon as it is measured, so the UI can show
+// the fastest sites first instead of waiting for the whole audit. It may be nil.
+type ProbeFunc func(name string, p EndpointProbe)
+
+func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status, onProbe ProbeFunc) AuditReport {
+	emit := func(name string, p EndpointProbe) EndpointProbe {
+		if onProbe != nil {
+			onProbe(name, p)
+		}
+		return p
+	}
 	t0 := time.Now()
 	client := proxy.BuildHTTPClient(pStatus, 4500*time.Millisecond)
 	// AI reachability gets a longer budget: through a busy node a single HEAD can take 5-8s,
@@ -298,18 +341,26 @@ func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) Audi
 		wg                                                sync.WaitGroup
 	)
 
-	wg.Add(16)
+	// Claude, ChatGPT, Grok and OpenRouter sit behind Cloudflare: one /cdn-cgi/trace request per
+	// site gives both the exit IP that site sees and its reachability. (Separate requests for
+	// each doubled the connections and queued up behind a busy TUN.) Gemini uses its favicon.
+	siteProbe := func(name, url string) (string, EndpointProbe) {
+		ip, p := probeTrace(aiClient, url)
+		emit(name, p)
+		return ip, p
+	}
+
+	wg.Add(12)
 	go func() { defer wg.Done(); cfIP, cfLoc = fetchTrace(client, "https://www.cloudflare.com/cdn-cgi/trace") }()
-	go func() { defer wg.Done(); claudeIP = fetchTraceIP(client, "https://claude.ai/cdn-cgi/trace") }()
-	go func() { defer wg.Done(); gptIP = fetchTraceIP(client, "https://chatgpt.com/cdn-cgi/trace") }()
-	go func() { defer wg.Done(); grokIP = fetchTraceIP(client, "https://grok.com/cdn-cgi/trace") }()
-	go func() { defer wg.Done(); orIP = fetchTraceIP(client, "https://openrouter.ai/cdn-cgi/trace") }()
+	go func() { defer wg.Done(); claudeIP, pClaude = siteProbe("claude", "https://claude.ai/cdn-cgi/trace") }()
+	go func() { defer wg.Done(); gptIP, pGpt = siteProbe("chatgpt", "https://chatgpt.com/cdn-cgi/trace") }()
+	go func() { defer wg.Done(); grokIP, pGrok = siteProbe("grok", "https://grok.com/cdn-cgi/trace") }()
+	go func() { defer wg.Done(); orIP, pOr = siteProbe("openrouter", "https://openrouter.ai/cdn-cgi/trace") }()
 	go func() { defer wg.Done(); domIP = fetchDomesticIP() }()
-	go func() { defer wg.Done(); pClaude = probeReachable(aiClient, "https://claude.ai/favicon.ico") }()
-	go func() { defer wg.Done(); pGpt = probeReachable(aiClient, "https://chatgpt.com/favicon.ico") }()
-	go func() { defer wg.Done(); pGemini = probeReachable(aiClient, "https://gemini.google.com/favicon.ico") }()
-	go func() { defer wg.Done(); pGrok = probeReachable(aiClient, "https://grok.com/favicon.ico") }()
-	go func() { defer wg.Done(); pOr = probeReachable(aiClient, "https://openrouter.ai/favicon.ico") }()
+	go func() {
+		defer wg.Done()
+		pGemini = emit("gemini", probeReachable(aiClient, "https://gemini.google.com/favicon.ico"))
+	}()
 	go func() { defer wg.Done(); dnsIP1 = fetchEdnsIP(client) }()
 	go func() { defer wg.Done(); dnsIP2 = fetchEdnsIP(client) }()
 	go func() {

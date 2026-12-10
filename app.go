@@ -503,7 +503,15 @@ func (a *App) SyncNow() probes.AuditReport {
 
 	cfg := a.cfgStore.Get()
 	pStatus := proxy.Detect(cfg.ClashAPI, cfg.ClashSecret)
-	report := probes.RunFullAudit(cfg.BackendURL, cfg.AuthToken, cfg.Language, pStatus)
+	// Stream each AI site result to the UI the moment it is measured (fastest first).
+	onProbe := func(name string, p probes.EndpointProbe) {
+		if a.ctx != nil {
+			wruntime.EventsEmit(a.ctx, "prism:probe", map[string]any{
+				"name": name, "reachable": p.OK, "latency_ms": p.LatencyMs, "attempts": p.Attempts, "reason": p.Reason,
+			})
+		}
+	}
+	report := probes.RunFullAudit(cfg.BackendURL, cfg.AuthToken, cfg.Language, pStatus, onProbe)
 
 	a.mu.Lock()
 	a.lastReport = report

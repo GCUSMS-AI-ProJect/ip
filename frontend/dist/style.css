@@ -63,23 +63,31 @@
   color-scheme: light;
 }
 
-/* See-through window: the OS window is transparent; panel + cards use --glass-a (Preferences >
-   Window Opacity, 0.55-1, set by JS). 1 = the original solid look. */
+/* See-through window: the OS window is transparent; the panel uses --glass-a (Preferences >
+   Window Opacity, 0.3-1, set by JS). 1 = the original solid look.
+   Layers stacked on the panel (cards, chips, the selected segment) use a's square, so where they
+   overlap the panel they end up about as see-through as the panel itself instead of reading as
+   solid white patches. At a = 1 everything is solid as before. */
 :root {
   --glass-a: 0.85;
+  --glass-a2: calc(var(--glass-a) * var(--glass-a));
   --shell-bg: rgba(245, 245, 247, var(--glass-a));
-  --surface: rgba(255, 255, 255, var(--glass-a));
-  --chip-bg: rgba(242, 242, 247, var(--glass-a));
+  --surface: rgba(255, 255, 255, var(--glass-a2));
+  --chip-bg: rgba(242, 242, 247, var(--glass-a2));
+  --seg-active: rgba(255, 255, 255, calc(0.3 + 0.7 * var(--glass-a)));
+  /* Light secondary text: Apple's secondary label tone, darker than #86868b so it stays
+     legible when the desktop shows through. */
+  --muted: rgba(60, 60, 67, 0.78);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     --shell-bg: rgba(28, 28, 30, var(--glass-a));
-    --surface: rgba(44, 44, 46, calc(0.86 * var(--glass-a)));
+    --surface: rgba(44, 44, 46, calc(0.86 * var(--glass-a2)));
   }
 }
 :root[data-theme="dark"] {
   --shell-bg: rgba(28, 28, 30, var(--glass-a));
-  --surface: rgba(44, 44, 46, calc(0.86 * var(--glass-a)));
+  --surface: rgba(44, 44, 46, calc(0.86 * var(--glass-a2)));
 }
 
 * {
@@ -2875,3 +2883,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .how-overlay, .how-sheet { animation: none; }
 }
+
+/* AI tiles while a round runs: last result dimmed until the fresh one streams in. */
+.ai-meta, .ai-row .dot { transition: opacity 0.3s ease; }
+.ai-meta.is-stale, .ai-row .dot.is-stale { opacity: 0.35; }
+.ai-row.just-in .ai-meta { animation: probeIn 0.35s var(--spring); }
+@keyframes probeIn { from { opacity: 0; transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .ai-row.just-in .ai-meta { animation: none; } }
