@@ -8,6 +8,7 @@ type Callbacks struct {
 	OnSync   func()
 	OnWeb    func()
 	OnQuit   func()
+	Lang     string
 }
 
 type Manager struct{}
@@ -21,3 +22,5 @@ func (m *Manager) Start(cb Callbacks) {}
 func (m *Manager) UpdateStatus(grade string, tooltip string, menuLabel string) {}
 
 func (m *Manager) Quit() {}
+
+func (m *Manager) SetLanguage(lang string) {}

@@ -134,3 +134,16 @@ func TestAutoActCooldownBackoff(t *testing.T) {
 		}
 	}
 }
+
+func TestEnglishMessages(t *testing.T) {
+	e, _, sent := newTestEngine()
+	cfg := lockedCfg("1.1.1.1", "BR")
+	cfg.Language = "en"
+	st, _ := e.Evaluate(cfg, report("2.2.2.2", "US"))
+	if !strings.Contains(st.Headline, "another country") {
+		t.Fatalf("headline = %q, want English text", st.Headline)
+	}
+	if len(*sent) != 1 || !strings.HasPrefix((*sent)[0], "LumaIP high-risk alert") {
+		t.Fatalf("notification = %v, want English title", *sent)
+	}
+}

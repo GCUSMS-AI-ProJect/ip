@@ -11,6 +11,21 @@
       syncingShort: "正在同步检测...",
       guardLive: "实时守护中",
       checkErr: "检测异常",
+      checkedIn: (x) => `检测耗时 ${x}`,
+      localSub: "本地检测",
+      localLabel: "本地",
+      needsLogin: "需登录",
+      cloudOnly: "需云端",
+      localPartial: "部分可用",
+      scoreNeedsCloud: "登录后显示纯净度评分与扣分明细",
+      localCtaLogin: "登录 / 注册",
+      localCtaRetry: "重试",
+      noticeLogin: "登录后可查看 IP 纯净度评分、DNS 泄露与黑名单检测",
+      noticeCloud: "云端研判暂不可达，当前仅显示本地检测结果",
+      proxySysTun: (a, i) => `系统代理 (${a}) + TUN (${i})`,
+      proxySys: (a) => `系统代理 · ${a}`,
+      proxyTun: (i) => `TUN 虚拟网卡 · ${i}`,
+      proxyDirect: "直连（未检测到系统代理）",
       syncedAt: "同步于",
       waitSync: "等待首次同步",
       currentIp: "当前出口 IP",
@@ -72,7 +87,7 @@
       betaActiveTitle: "已加入内测优化版",
       betaActivePill: "已激活",
       betaNoteTitle: "账号状态",
-      betaNoteSub: "当前已解锁内测优化通道，退出后仍可免登录使用",
+      betaNoteSub: "已开启完整云端研判；退出登录后仅保留本地检测",
       toastBetaJoined: "已登录，欢迎加入内测优化版",
       aboutVersion: "版本 v1.3.0",
       aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
@@ -84,7 +99,7 @@
       logoutBtn: "退出登录",
       toastLoggedOut: "已退出登录",
       authTitle: "注册 / 登录进入内测优化版",
-      authSub: "默认免登录即可使用基础功能；注册登录后可进入内测优化版本，优先体验新特性",
+      authSub: "未登录时仅提供本地检测（出口 IP、AI 连通性、UDP / IPv6 泄露）；登录后解锁 IP 纯净度评分、DNS 泄露与黑名单检测",
       authTabReg: "邮箱注册",
       authTabLogin: "已有账号登录",
       authEmailLbl: "邮箱地址",
@@ -236,6 +251,21 @@
       syncingShort: "Syncing...",
       guardLive: "Live Guard",
       checkErr: "Check Error",
+      checkedIn: (x) => `checked in ${x}`,
+      localSub: "Local check",
+      localLabel: "Local",
+      needsLogin: "Sign in",
+      cloudOnly: "Cloud only",
+      localPartial: "Partial",
+      scoreNeedsCloud: "Sign in to see the purity score and its breakdown",
+      localCtaLogin: "Sign in",
+      localCtaRetry: "Retry",
+      noticeLogin: "Sign in to see the IP purity score, DNS leak and blacklist checks",
+      noticeCloud: "Cloud analysis is unreachable; showing local checks only",
+      proxySysTun: (a, i) => `System proxy (${a}) + TUN (${i})`,
+      proxySys: (a) => `System proxy · ${a}`,
+      proxyTun: (i) => `TUN adapter · ${i}`,
+      proxyDirect: "Direct (no system proxy)",
       syncedAt: "Synced",
       waitSync: "Waiting for sync",
       currentIp: "Current Exit IP",
@@ -297,7 +327,7 @@
       betaActiveTitle: "Beta Channel Active",
       betaActivePill: "Active",
       betaNoteTitle: "Account Status",
-      betaNoteSub: "Beta optimizations unlocked; core features work without sign-in",
+      betaNoteSub: "Full cloud analysis enabled; signing out keeps local checks only",
       toastBetaJoined: "Signed in — Beta access unlocked",
       aboutVersion: "Version v1.3.0",
       aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
@@ -309,7 +339,7 @@
       logoutBtn: "Sign Out",
       toastLoggedOut: "Signed out",
       authTitle: "Sign In for Beta Channel",
-      authSub: "No login needed by default. Register or sign in to unlock the Beta optimized build.",
+      authSub: "Without an account you get local checks only (exit IP, AI reachability, UDP / IPv6 leaks). Sign in to unlock the IP purity score, DNS leak and blacklist checks.",
       authTabReg: "Register",
       authTabLogin: "Sign In",
       authEmailLbl: "Email",
@@ -712,9 +742,38 @@
       dot.className = "dot is-warn";
       meta.textContent = `${info.country_code || ""} ${d.restricted}`.trim();
     } else {
-      dot.className = "dot is-good";
-      meta.textContent = info.latency_ms ? `${info.latency_ms} ms` : d.usable;
+      // Spec status colors: reachable but slow (>= 800 ms) is a notice, not "all good".
+      const ms = Number(info.latency_ms || 0);
+      dot.className = ms >= SLOW_LATENCY_MS ? "dot is-warn" : "dot is-good";
+      meta.textContent = ms ? `${ms} ms` : d.usable;
     }
+  }
+
+  const SLOW_LATENCY_MS = 800;
+
+  // Country name in the UI language (backend sends Chinese names regardless of language).
+  function countryName(cc, fallback) {
+    const code = String(cc || "").toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) return fallback || "";
+    try {
+      const dn = new Intl.DisplayNames([settings.language === "en" ? "en" : "zh-CN"], { type: "region" });
+      return dn.of(code) || fallback || code;
+    } catch (_) {
+      return fallback || code;
+    }
+  }
+
+  // Proxy summary built from structured fields so it follows the UI language.
+  function proxyLabel(p, d) {
+    if (!p) return "";
+    let s;
+    if (p.mode === "system_proxy" && p.tun_interface) s = d.proxySysTun(p.proxy_address, p.tun_interface);
+    else if (p.mode === "system_proxy") s = d.proxySys(p.proxy_address);
+    else if (p.mode === "tun" || p.tun_interface) s = d.proxyTun(p.tun_interface);
+    else if (p.mode === "direct") s = d.proxyDirect;
+    else s = p.label || "";
+    if (p.clash_node && s !== p.label) s += ` · ${p.clash_node}`;
+    return s;
   }
 
   function formatDuration(ms) {
@@ -784,14 +843,18 @@
 
     const sub = $("sync-status");
     const footer = $("footer-time");
+    const local = r.ok && r.mode === "local";
     if (r.synced_at) {
-      if (sub) sub.textContent = r.ok ? `${d.guardLive} · ${formatDuration(r.duration_ms)}` : `${d.checkErr} · ${formatDuration(r.duration_ms)}`;
+      const took = d.checkedIn(formatDuration(r.duration_ms));
+      if (sub) sub.textContent = !r.ok ? `${d.checkErr} · ${took}` : `${local ? d.localSub : d.guardLive} · ${took}`;
       if (footer) footer.textContent = `${d.syncedAt} ${r.synced_at}`;
     }
+    renderLocalNotice(r, d);
 
-    if (r.proxy?.label) {
-      $("proxy-label").textContent = r.proxy.label;
-      $("proxy-label").title = r.proxy.label; // full text when truncated
+    const pLabel = proxyLabel(r.proxy, d);
+    if (pLabel) {
+      $("proxy-label").textContent = pLabel;
+      $("proxy-label").title = pLabel; // full text when truncated
     }
     const clashReady = Boolean(r.proxy?.clash_detected);
     $("proxy-node-trigger")?.classList.toggle("is-clickable", clashReady);
@@ -799,6 +862,7 @@
     const hintEl = $("clash-detect-hint");
     if (hintEl) {
       hintEl.textContent = r.proxy?.clash_api ? d.clashFoundHint(r.proxy.clash_api) : d.clashAutoHint;
+      hintEl.title = hintEl.textContent;
     }
 
     if (!r.ok) {
@@ -816,7 +880,7 @@
 
     $("ip-value").textContent = maskIp(r.exit_ip);
     const g = r.geo || {};
-    const loc = [g.country, g.region, g.city].filter(Boolean).join(" · ") || g.country_code || d.unknownLoc;
+    const loc = [countryName(g.country_code, g.country), g.region, g.city].filter(Boolean).join(" · ") || d.unknownLoc;
     if ($("geo-flag")) $("geo-flag").innerHTML = renderFlagSvg(g.country_code);
     if ($("geo-loc-text")) $("geo-loc-text").textContent = loc;
     const asnText = [g.asn, g.isp].filter((x) => x && x !== "-" && x !== "AS-").join(" · ");
@@ -873,29 +937,38 @@
           })
           .join("");
       } else {
-        bdList.innerHTML = `<div class="hist-empty">${d.scoreNoBreakdown}</div>`;
+        bdList.innerHTML = `<div class="hist-empty">${local ? d.scoreNeedsCloud : d.scoreNoBreakdown}</div>`;
       }
     }
 
-    const score = Math.max(0, Math.min(100, Number(r.health_score ?? 0)));
     const orb = $("score-orb");
     const ring = $("orb-ring");
-    let cls = "is-good";
-    let label = d.gradeGood;
-    if (score < 40) {
-      cls = "is-bad"; label = d.gradeBad;
-    } else if (score < 65) {
-      cls = "is-warn"; label = d.gradeWarn;
-    } else if (score < 85) {
-      cls = "is-ok"; label = d.gradeOk;
+    if (local) {
+      // No purity score without the cloud verdict: neutral orb instead of a fake "0".
+      if (orb) orb.className = "score-orb is-idle";
+      if ($("orb-num")) $("orb-num").textContent = "--";
+      if ($("orb-label")) $("orb-label").textContent = d.localLabel;
+      if (ring) ring.setAttribute("stroke-dashoffset", "144.51");
+    } else {
+      const score = Math.max(0, Math.min(100, Number(r.health_score ?? 0)));
+      let cls = "is-good";
+      let label = d.gradeGood;
+      if (score < 40) {
+        cls = "is-bad"; label = d.gradeBad;
+      } else if (score < 65) {
+        cls = "is-warn"; label = d.gradeWarn;
+      } else if (score < 85) {
+        cls = "is-ok"; label = d.gradeOk;
+      }
+      if (orb) orb.className = `score-orb ${cls}`;
+      if ($("orb-num")) $("orb-num").textContent = String(score);
+      if ($("orb-label")) $("orb-label").textContent = label;
+      if (ring) {
+        const circ = 144.51;
+        ring.setAttribute("stroke-dashoffset", String((circ * (1 - score / 100)).toFixed(2)));
+      }
     }
-    if (orb) orb.className = `score-orb ${cls}`;
-    if ($("orb-num")) $("orb-num").textContent = String(score);
-    if ($("orb-label")) $("orb-label").textContent = label;
-    if (ring) {
-      const circ = 144.51;
-      ring.setAttribute("stroke-dashoffset", String((circ * (1 - score / 100)).toFixed(2)));
-    }
+    const cloudOnly = r.auth_required ? d.needsLogin : d.cloudOnly;
 
     // AI Tiles (5 Providers)
     const pf = r.platforms || {};
@@ -911,7 +984,9 @@
 
     // Leaks & Security
     const leaks = r.leaks || {};
-    if (leaks.dns) {
+    if (local) {
+      setPill("val-dns", cloudOnly, "is-idle");
+    } else if (leaks.dns) {
       setPill("val-dns", d.leakingCross, "is-bad");
     } else if ((leaks.dns_resolvers || []).length > 0) {
       setPill("val-dns", `${d.safeText} (${leaks.dns_resolvers[0].country_code || "OK"})`, "is-good");
@@ -945,14 +1020,18 @@
       setPill("val-ipv6", d.noLeak, "is-good");
     }
 
-    if (prof.proxy_header_leak) {
+    if (local) {
+      setPill("val-proxyhdr", cloudOnly, "is-idle");
+    } else if (prof.proxy_header_leak) {
       setPill("val-proxyhdr", d.proxyHdrBad, "is-bad");
     } else {
       setPill("val-proxyhdr", d.proxyHdrClean, "is-good");
     }
 
     const dnsbl = r.dnsbl || {};
-    if (!dnsbl.supported) {
+    if (local) {
+      setPill("val-dnsbl", cloudOnly, "is-idle");
+    } else if (!dnsbl.supported) {
       setPill("val-dnsbl", d.ipv4Only, "is-idle");
     } else if (dnsbl.listed_count > 0) {
       setPill("val-dnsbl", d.listedCount(dnsbl.listed_count), "is-bad");
@@ -966,7 +1045,11 @@
     const risks = r.risks || [];
     const riskMeta = $("risk-count-meta");
     if (riskMeta) {
-      if (!risks.length) {
+      if (local) {
+        // Only part of the checks ran: "all passed" would overstate it.
+        riskMeta.textContent = d.localPartial;
+        riskMeta.className = "section-meta";
+      } else if (!risks.length) {
         riskMeta.textContent = d.allPassed;
         riskMeta.className = "section-meta is-good";
       } else if (r.safe) {
@@ -986,6 +1069,28 @@
       riskCard.classList.add("hidden");
       riskList.innerHTML = "";
     }
+  }
+
+  // Local-mode notice: explains why some checks are missing and offers the next step
+  // (sign in, or retry when the cloud is unreachable).
+  function renderLocalNotice(r, d) {
+    const box = $("local-notice");
+    if (!box) return;
+    const show = Boolean(r && r.ok && r.mode === "local" && r.notice);
+    box.classList.toggle("hidden", !show);
+    if (!show) return;
+    $("local-notice-text").textContent = r.auth_required ? d.noticeLogin : d.noticeCloud;
+    const btn = $("btn-local-cta");
+    btn.textContent = r.auth_required ? d.localCtaLogin : d.localCtaRetry;
+    btn.dataset.action = r.auth_required ? "login" : "retry";
+  }
+
+  function openAccountPane() {
+    $("main-view").classList.add("hidden");
+    $("settings-view").classList.remove("hidden");
+    $("btn-settings")?.classList.add("is-active");
+    fillSettingsForm();
+    switchSettingsPane("account", false);
   }
 
   function updateSegThumb(containerId, instant = false) {
@@ -1161,6 +1266,7 @@
     if ($("set-check-proxyhdr")) $("set-check-proxyhdr").checked = settings.check_proxy_header !== false;
     if ($("set-strict-native")) $("set-strict-native").checked = Boolean(settings.strict_native_ip);
     $("set-backup-node").value = settings.backup_node || "";
+    $("set-backup-node").title = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
     setSegValue("seg-theme", settings.theme || "system", true);
     setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
@@ -1548,7 +1654,7 @@
       const btn = e.target.closest(".node-opt");
       if (!btn) return;
       const node = btn.dataset.node;
-      if ($("set-backup-node")) $("set-backup-node").value = node;
+      if ($("set-backup-node")) { $("set-backup-node").value = node; $("set-backup-node").title = node; }
       bPop.classList.add("hidden");
       autoSaveSettings({ backup_node: node }, t().toastSaved);
     });
@@ -1622,6 +1728,11 @@
       } catch (err) {
         showToast(String(err || "Error"));
       }
+    });
+
+    $("btn-local-cta")?.addEventListener("click", () => {
+      if ($("btn-local-cta").dataset.action === "login") openAccountPane();
+      else goApp()?.SyncNow();
     });
 
     $("guard-toggle")?.addEventListener("click", () => {

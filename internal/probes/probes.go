@@ -21,48 +21,63 @@ type EndpointProbe struct {
 }
 
 type AuditReport struct {
-	OK          bool                   `json:"ok"`
-	Safe        bool                   `json:"safe"`
-	HealthScore int                    `json:"health_score"`
-	Grade       string                 `json:"grade"`
-	ExitIP      string                 `json:"exit_ip"`
-	DomesticIP  string                 `json:"domestic_ip"`
-	IPv6LeakIP  string                 `json:"ipv6_leak_ip"`
-	IPv6Leaking bool                   `json:"ipv6_leaking"`
-	Geo         map[string]any         `json:"geo"`
-	Leaks       map[string]any         `json:"leaks"`
-	Env         map[string]any         `json:"env"`
-	Platforms   map[string]any         `json:"platforms"`
-	DNSBL          map[string]any         `json:"dnsbl"`
-	IPProfile      map[string]any         `json:"ip_profile"`
-	ScoreBreakdown []map[string]any       `json:"score_breakdown"`
-	Risks          []map[string]any       `json:"risks"`
-	Proxy       proxy.Status           `json:"proxy"`
-	Hygiene     hygiene.EnvAudit       `json:"hygiene"`
-	SyncedAt     string                 `json:"synced_at"`
-	DurationMs   int64                  `json:"duration_ms"`
-	Error        string                 `json:"error,omitempty"`
-	AuthRequired bool                   `json:"auth_required,omitempty"`
+	OK             bool             `json:"ok"`
+	Safe           bool             `json:"safe"`
+	HealthScore    int              `json:"health_score"`
+	Grade          string           `json:"grade"`
+	ExitIP         string           `json:"exit_ip"`
+	DomesticIP     string           `json:"domestic_ip"`
+	IPv6LeakIP     string           `json:"ipv6_leak_ip"`
+	IPv6Leaking    bool             `json:"ipv6_leaking"`
+	Geo            map[string]any   `json:"geo"`
+	Leaks          map[string]any   `json:"leaks"`
+	Env            map[string]any   `json:"env"`
+	Platforms      map[string]any   `json:"platforms"`
+	DNSBL          map[string]any   `json:"dnsbl"`
+	IPProfile      map[string]any   `json:"ip_profile"`
+	ScoreBreakdown []map[string]any `json:"score_breakdown"`
+	Risks          []map[string]any `json:"risks"`
+	Proxy          proxy.Status     `json:"proxy"`
+	Hygiene        hygiene.EnvAudit `json:"hygiene"`
+	SyncedAt       string           `json:"synced_at"`
+	DurationMs     int64            `json:"duration_ms"`
+	Error          string           `json:"error,omitempty"`
+	AuthRequired   bool             `json:"auth_required,omitempty"`
+	Mode           string           `json:"mode"`             // ModeCloud | ModeLocal
+	Notice         string           `json:"notice,omitempty"` // why the report is local-only
 }
 
 func fetchTraceIP(client *http.Client, url string) string {
+	ip, _ := fetchTrace(client, url)
+	return ip
+}
+
+// fetchTrace reads Cloudflare's /cdn-cgi/trace: the exit IP and its country ("loc").
+func fetchTrace(client *http.Client, url string) (ip, loc string) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	req.Header.Set("User-Agent", "LumaIP/1.0")
 	resp, err := client.Do(req)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	for _, line := range strings.Split(string(body), "\n") {
+	return parseTrace(string(body))
+}
+
+func parseTrace(body string) (ip, loc string) {
+	for _, line := range strings.Split(body, "\n") {
+		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "ip=") {
-			return strings.TrimSpace(strings.TrimPrefix(line, "ip="))
+			ip = strings.TrimPrefix(line, "ip=")
+		} else if strings.HasPrefix(line, "loc=") {
+			loc = strings.TrimPrefix(line, "loc=")
 		}
 	}
-	return ""
+	return ip, loc
 }
 
 func probeReachable(client *http.Client, url string) EndpointProbe {
@@ -204,23 +219,39 @@ func probeDirectIPv6() (string, bool) {
 	return pubV6, false
 }
 
+// Report modes: "cloud" = full verdict from the LumaIP backend; "local" = only what this machine
+// can measure on its own (exit IP + country, AI reachability, UDP/IPv6 leaks), used when the user
+// is not signed in or the backend is unreachable, so the app never shows an empty "failed" screen.
+const (
+	ModeCloud = "cloud"
+	ModeLocal = "local"
+)
+
+// msg picks the zh/en variant for user-facing text produced on the Go side.
+func msg(lang, zh, en string) string {
+	if lang == "en" {
+		return en
+	}
+	return zh
+}
+
 // RunFullAudit executes all local native probes concurrently and posts to LumaIP /v1/client/audit.
-func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditReport {
+func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) AuditReport {
 	t0 := time.Now()
 	client := proxy.BuildHTTPClient(pStatus, 4500*time.Millisecond)
 
 	var (
-		cfIP, claudeIP, gptIP, grokIP, orIP, domIP string
-		pClaude, pGpt, pGemini, pGrok, pOr         EndpointProbe
-		dnsIP1, dnsIP2                             string
-		stunIP1, stunIP2                           string
-		ipv6IP                                     string
-		ipv6Leaking                                bool
-		wg                                         sync.WaitGroup
+		cfIP, cfLoc, claudeIP, gptIP, grokIP, orIP, domIP string
+		pClaude, pGpt, pGemini, pGrok, pOr                EndpointProbe
+		dnsIP1, dnsIP2                                    string
+		stunIP1, stunIP2                                  string
+		ipv6IP                                            string
+		ipv6Leaking                                       bool
+		wg                                                sync.WaitGroup
 	)
 
 	wg.Add(16)
-	go func() { defer wg.Done(); cfIP = fetchTraceIP(client, "https://www.cloudflare.com/cdn-cgi/trace") }()
+	go func() { defer wg.Done(); cfIP, cfLoc = fetchTrace(client, "https://www.cloudflare.com/cdn-cgi/trace") }()
 	go func() { defer wg.Done(); claudeIP = fetchTraceIP(client, "https://claude.ai/cdn-cgi/trace") }()
 	go func() { defer wg.Done(); gptIP = fetchTraceIP(client, "https://chatgpt.com/cdn-cgi/trace") }()
 	go func() { defer wg.Done(); grokIP = fetchTraceIP(client, "https://grok.com/cdn-cgi/trace") }()
@@ -233,7 +264,10 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 	go func() { defer wg.Done(); pOr = probeReachable(client, "https://openrouter.ai/favicon.ico") }()
 	go func() { defer wg.Done(); dnsIP1 = fetchEdnsIP(client) }()
 	go func() { defer wg.Done(); dnsIP2 = fetchEdnsIP(client) }()
-	go func() { defer wg.Done(); stunIP1 = QuerySTUNPublicIP("stun.cloudflare.com:3478", 1800*time.Millisecond) }()
+	go func() {
+		defer wg.Done()
+		stunIP1 = QuerySTUNPublicIP("stun.cloudflare.com:3478", 1800*time.Millisecond)
+	}()
 	go func() { defer wg.Done(); stunIP2 = QuerySTUNPublicIP("stun.l.google.com:19302", 1800*time.Millisecond) }()
 	go func() { defer wg.Done(); ipv6IP, ipv6Leaking = probeDirectIPv6() }()
 	wg.Wait()
@@ -243,6 +277,22 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 	tzName, _ := time.Now().Zone()
 	if loc := time.Local.String(); loc != "" && loc != "Local" {
 		tzName = loc
+	}
+	browserLang := "zh-CN"
+	if lang == "en" {
+		browserLang = "en-US"
+	}
+
+	local := localInputs{
+		exitIP: cfIP, country: cfLoc, domIP: domIP, rtcIPs: rtcIPs,
+		ipv6IP: ipv6IP, ipv6Leaking: ipv6Leaking,
+		probes: map[string]EndpointProbe{"claude": pClaude, "chatgpt": pGpt, "gemini": pGemini, "grok": pGrok, "openrouter": pOr},
+		exits:  map[string]string{"claude": claudeIP, "chatgpt": gptIP, "grok": grokIP, "openrouter": orIP},
+	}
+	finishLocal := func(notice string, authRequired bool) AuditReport {
+		r := buildLocalReport(local, pStatus, notice, authRequired, lang)
+		r.DurationMs = time.Since(t0).Milliseconds()
+		return r
 	}
 
 	payload := map[string]any{
@@ -254,7 +304,7 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 		"webrtc_ips":         rtcIPs,
 		"dns_resolver_ips":   dnsIPs,
 		"browser_timezone":   tzName,
-		"browser_language":   "zh-CN",
+		"browser_language":   browserLang,
 		"probes": map[string]any{
 			"claude":     pClaude,
 			"chatgpt":    pGpt,
@@ -289,14 +339,9 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 		}
 		if err == nil && (resp.StatusCode == 401 || resp.StatusCode == 403) {
 			resp.Body.Close()
-			return AuditReport{
-				OK:           false,
-				AuthRequired: true,
-				Error:        "请先使用邮箱登录或注册账号",
-				Proxy:        pStatus,
-				SyncedAt:     time.Now().Format("15:04:05"),
-				DurationMs:   time.Since(t0).Milliseconds(),
-			}
+			return finishLocal(msg(lang,
+				"登录后可查看 IP 纯净度评分、DNS 泄露与黑名单检测",
+				"Sign in to see the IP purity score, DNS leak and blacklist checks"), true)
 		}
 		if resp != nil {
 			resp.Body.Close()
@@ -305,31 +350,20 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 		time.Sleep(500 * time.Millisecond)
 	}
 	if err != nil || resp == nil {
-		msg := "云端研判服务暂不可达，请稍后重试"
-		if err != nil {
-			msg = "网络波动，正在等待恢复"
-		}
-		return AuditReport{
-			OK:         false,
-			Error:      msg,
-			Proxy:      pStatus,
-			SyncedAt:   time.Now().Format("15:04:05"),
-			DurationMs: time.Since(t0).Milliseconds(),
-		}
+		return finishLocal(msg(lang,
+			"云端研判暂不可达，当前仅显示本地检测结果",
+			"Cloud analysis is unreachable; showing local checks only"), false)
 	}
 	defer resp.Body.Close()
 
 	var report AuditReport
 	if err := json.NewDecoder(resp.Body).Decode(&report); err != nil {
-		return AuditReport{
-			OK:         false,
-			Error:      "云端节点短暂重连中，请点击刷新重试",
-			Proxy:      pStatus,
-			SyncedAt:   time.Now().Format("15:04:05"),
-			DurationMs: time.Since(t0).Milliseconds(),
-		}
+		return finishLocal(msg(lang,
+			"云端返回异常，当前仅显示本地检测结果",
+			"Cloud returned an invalid response; showing local checks only"), false)
 	}
 
+	report.Mode = ModeCloud
 	report.DomesticIP = domIP
 	report.IPv6LeakIP = ipv6IP
 	report.IPv6Leaking = ipv6Leaking && ipv6IP != "" && ipv6IP != report.ExitIP
@@ -339,6 +373,74 @@ func RunFullAudit(backendURL, authToken string, pStatus proxy.Status) AuditRepor
 	report.SyncedAt = time.Now().Format("15:04:05")
 	report.DurationMs = time.Since(t0).Milliseconds()
 	return report
+}
+
+type localInputs struct {
+	exitIP, country, domIP string
+	rtcIPs                 []string
+	ipv6IP                 string
+	ipv6Leaking            bool
+	probes                 map[string]EndpointProbe
+	exits                  map[string]string
+}
+
+// buildLocalReport turns the locally measured data into a report the UI and the guard can use.
+// Checks that need the backend (purity score, DNS geo, DNSBL, IP type) are simply absent.
+func buildLocalReport(in localInputs, pStatus proxy.Status, notice string, authRequired bool, lang string) AuditReport {
+	now := time.Now().Format("15:04:05")
+	if in.exitIP == "" {
+		// Not even the exit IP could be measured: the network itself is down.
+		return AuditReport{
+			OK:           false,
+			Mode:         ModeLocal,
+			AuthRequired: authRequired,
+			Error:        msg(lang, "网络不可用，正在等待恢复", "Network unavailable, waiting to recover"),
+			Proxy:        pStatus,
+			SyncedAt:     now,
+		}
+	}
+
+	platforms := map[string]any{}
+	for name, p := range in.probes {
+		entry := map[string]any{"reachable": p.OK}
+		if p.OK {
+			entry["latency_ms"] = p.LatencyMs
+		}
+		if ip := in.exits[name]; ip != "" {
+			entry["exit_ip"] = ip
+		}
+		platforms[name] = entry
+	}
+
+	// UDP/STUN leak: a STUN-reported public IP that differs from the HTTP exit IP.
+	var leakedRTC []string
+	for _, ip := range in.rtcIPs {
+		if ip != in.exitIP {
+			leakedRTC = append(leakedRTC, ip)
+		}
+	}
+
+	cc := strings.ToUpper(strings.TrimSpace(in.country))
+	if cc == "XX" || cc == "T1" {
+		cc = ""
+	}
+	r := AuditReport{
+		OK:           true,
+		Mode:         ModeLocal,
+		AuthRequired: authRequired,
+		Notice:       notice,
+		ExitIP:       in.exitIP,
+		DomesticIP:   in.domIP,
+		IPv6LeakIP:   in.ipv6IP,
+		IPv6Leaking:  in.ipv6Leaking && in.ipv6IP != "" && in.ipv6IP != in.exitIP,
+		Geo:          map[string]any{"country_code": cc},
+		Leaks:        map[string]any{"webrtc": len(leakedRTC) > 0, "webrtc_leaked_ips": leakedRTC},
+		Platforms:    platforms,
+		Proxy:        pStatus,
+		Hygiene:      hygiene.Inspect(pStatus, ""),
+		SyncedAt:     now,
+	}
+	return r
 }
 
 func dedup(vals ...string) []string {

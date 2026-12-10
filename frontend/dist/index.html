@@ -96,6 +96,13 @@
         </div>
       </section>
 
+      <!-- Local-mode notice (not signed in / cloud unreachable): explains missing checks + next step -->
+      <section class="card local-notice hidden" id="local-notice">
+        <span class="local-notice-dot"></span>
+        <span class="local-notice-text" id="local-notice-text"></span>
+        <button type="button" class="local-notice-btn" id="btn-local-cta" data-action="login">登录 / 注册</button>
+      </section>
+
       <!-- Active Defense Alert Bar (only shown on warn / critical or active intervention) -->
       <section class="card guard-bar is-safe hidden" id="guard-bar">
         <div class="guard-top">

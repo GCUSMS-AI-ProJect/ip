@@ -20,12 +20,15 @@ type Callbacks struct {
 	OnSync   func()
 	OnWeb    func()
 	OnQuit   func()
+	Lang     string // "zh" | "en"
 }
 
 type Manager struct {
 	mu       sync.Mutex
 	ready    bool
 	mStatus  *systray.MenuItem
+	items    map[string]*systray.MenuItem
+	lang     string
 	iconOK   []byte
 	iconWarn []byte
 	iconBad  []byte
@@ -34,7 +37,7 @@ type Manager struct {
 
 func NewManager() *Manager {
 	m := &Manager{}
-	m.iconOK = buildStatusIcon(color.RGBA{34, 197, 94, 255})   // Green
+	m.iconOK = buildStatusIcon(color.RGBA{34, 197, 94, 255})    // Green
 	m.iconWarn = buildStatusIcon(color.RGBA{245, 158, 11, 255}) // Amber
 	m.iconBad = buildStatusIcon(color.RGBA{239, 68, 68, 255})   // Red
 	m.iconIdle = buildStatusIcon(color.RGBA{56, 189, 248, 255}) // Sky Blue
@@ -45,7 +48,7 @@ func (m *Manager) Start(cb Callbacks) {
 	go systray.Run(func() {
 		systray.SetIcon(m.iconIdle)
 		systray.SetTitle("LumaIP")
-		systray.SetTooltip("LumaIP · 代理安全伴侣")
+		systray.SetTooltip(text(cb.Lang, "tooltip"))
 
 		systray.SetOnClick(func(menu systray.IMenu) {
 			if cb.OnShow != nil {
@@ -63,25 +66,25 @@ func (m *Manager) Start(cb Callbacks) {
 			menu.ShowMenu()
 		})
 
-		m.mStatus = systray.AddMenuItem("正在检测网络环境...", "当前状态")
+		m.mStatus = systray.AddMenuItem(text(cb.Lang, "status"), "")
 		m.mStatus.Disable()
 		systray.AddSeparator()
 
-		mToggle := systray.AddMenuItem("显示 / 隐藏面板", "切换主窗口")
+		mToggle := systray.AddMenuItem(text(cb.Lang, "toggle"), "")
 		mToggle.Click(func() {
 			if cb.OnToggle != nil {
 				go cb.OnToggle()
 			}
 		})
 
-		mSync := systray.AddMenuItem("立即同步检测", "立刻重新检测出口与泄露")
+		mSync := systray.AddMenuItem(text(cb.Lang, "sync"), "")
 		mSync.Click(func() {
 			if cb.OnSync != nil {
 				cb.OnSync()
 			}
 		})
 
-		mWeb := systray.AddMenuItem("打开 LumaIP 网页版", "打开完整版检测站")
+		mWeb := systray.AddMenuItem(text(cb.Lang, "web"), "")
 		mWeb.Click(func() {
 			if cb.OnWeb != nil {
 				cb.OnWeb()
@@ -89,7 +92,7 @@ func (m *Manager) Start(cb Callbacks) {
 		})
 
 		systray.AddSeparator()
-		mQuit := systray.AddMenuItem("退出 LumaIP", "完全退出程序")
+		mQuit := systray.AddMenuItem(text(cb.Lang, "quit"), "")
 		mQuit.Click(func() {
 			if cb.OnQuit != nil {
 				cb.OnQuit()
@@ -97,6 +100,8 @@ func (m *Manager) Start(cb Callbacks) {
 		})
 
 		m.mu.Lock()
+		m.items = map[string]*systray.MenuItem{"toggle": mToggle, "sync": mSync, "web": mWeb, "quit": mQuit}
+		m.lang = cb.Lang
 		m.ready = true
 		m.mu.Unlock()
 	}, func() {})
@@ -227,4 +232,34 @@ func isInsideRoundedRect(x, y, x0, y0, x1, y1, r int) bool {
 	}
 	dx, dy := x-cx, y-cy
 	return dx*dx+dy*dy <= r*r
+}
+
+var trayText = map[string][2]string{ // key -> {zh, en}
+	"tooltip": {"LumaIP · 代理安全伴侣", "LumaIP · Proxy safety companion"},
+	"status":  {"正在检测网络环境...", "Checking network..."},
+	"toggle":  {"显示 / 隐藏面板", "Show / Hide Panel"},
+	"sync":    {"立即同步检测", "Check Now"},
+	"web":     {"打开 LumaIP 网页版", "Open LumaIP Web"},
+	"quit":    {"退出 LumaIP", "Quit LumaIP"},
+}
+
+func text(lang, key string) string {
+	t := trayText[key]
+	if lang == "en" {
+		return t[1]
+	}
+	return t[0]
+}
+
+// SetLanguage re-titles the tray menu after the UI language changes.
+func (m *Manager) SetLanguage(lang string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.ready || lang == m.lang {
+		return
+	}
+	m.lang = lang
+	for key, item := range m.items {
+		item.SetTitle(text(lang, key))
+	}
 }

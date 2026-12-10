@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	goruntime "runtime"
 	"strings"
 	"sync"
 	"time"
@@ -49,14 +50,14 @@ type UpdateInfo struct {
 }
 
 type App struct {
-	ctx        context.Context
-	cfgStore   *config.Store
-	trayMgr    *tray.Manager
-	guardEng   *guard.Engine
-	hotkeyLst  *hotkey.Listener
-	mu         sync.RWMutex
-	lastReport probes.AuditReport
-	syncing    bool
+	ctx          context.Context
+	cfgStore     *config.Store
+	trayMgr      *tray.Manager
+	guardEng     *guard.Engine
+	hotkeyLst    *hotkey.Listener
+	mu           sync.RWMutex
+	lastReport   probes.AuditReport
+	syncing      bool
 	visible      bool
 	pinnedTop    bool
 	lastToggleAt time.Time
@@ -88,6 +89,7 @@ func (a *App) startup(ctx context.Context) {
 		OnSync:   func() { go a.SyncNow() },
 		OnWeb:    a.OpenWebDashboard,
 		OnQuit:   a.QuitApp,
+		Lang:     cfg.Language,
 	})
 	a.hotkeyLst = hotkey.Start(a.ToggleWindow)
 
@@ -97,7 +99,10 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) beforeClose(ctx context.Context) (prevent bool) {
-	if a.quitting {
+	// macOS: the red close button already hides the whole app (Wails HideWindowOnClose), so this
+	// hook only runs for a real quit (Cmd+Q / app menu). There is no tray there, so blocking it
+	// would leave LumaIP impossible to quit.
+	if a.quitting || goruntime.GOOS == "darwin" {
 		return false
 	}
 	a.mu.Lock()
@@ -149,6 +154,9 @@ func (a *App) ShowWindow() {
 	pinned := a.pinnedTop
 	a.mu.Unlock()
 
+	if goruntime.GOOS == "darwin" {
+		wruntime.Show(a.ctx) // undo an app-level Hide
+	}
 	wruntime.WindowShow(a.ctx)
 	wruntime.WindowUnminimise(a.ctx)
 	wruntime.WindowSetAlwaysOnTop(a.ctx, true)
@@ -164,6 +172,12 @@ func (a *App) HideWindow() {
 	a.mu.Lock()
 	a.visible = false
 	a.mu.Unlock()
+	if goruntime.GOOS == "darwin" {
+		// Hide the app (like Cmd+H) rather than just the window: clicking the Dock icon then
+		// brings it back. A merely hidden window has no way back on macOS (no tray, no hotkey).
+		wruntime.Hide(a.ctx)
+		return
+	}
 	wruntime.WindowHide(a.ctx)
 }
 
@@ -417,6 +431,7 @@ func (a *App) SaveSettings(cfg config.Settings) (config.Settings, error) {
 	if err := a.cfgStore.Save(cfg); err != nil {
 		return a.cfgStore.Get(), err
 	}
+	a.trayMgr.SetLanguage(cfg.Language)
 	return a.cfgStore.Get(), nil
 }
 
@@ -587,7 +602,7 @@ func (a *App) SyncNow() probes.AuditReport {
 
 	cfg := a.cfgStore.Get()
 	pStatus := proxy.Detect(cfg.ClashAPI, cfg.ClashSecret)
-	report := probes.RunFullAudit(cfg.BackendURL, cfg.AuthToken, pStatus)
+	report := probes.RunFullAudit(cfg.BackendURL, cfg.AuthToken, cfg.Language, pStatus)
 
 	a.mu.Lock()
 	a.lastReport = report
@@ -598,15 +613,36 @@ func (a *App) SyncNow() probes.AuditReport {
 	guardSt, needResync := a.guardEng.Evaluate(cfg, report)
 
 	// Update native tray icon color & tooltip
+	en := cfg.Language == "en"
 	if report.OK {
 		cc, _ := report.Geo["country_code"].(string)
 		grade := report.Grade
 		if guardSt.Level == "critical" {
 			grade = "high_risk"
 		}
-		label := fmt.Sprintf("状态: %d分 · %s (%s)", report.HealthScore, report.ExitIP, cc)
-		tip := fmt.Sprintf("LumaIP · %s (%s) · 健康分 %d", report.ExitIP, cc, report.HealthScore)
+		var label, tip string
+		if report.Mode == probes.ModeLocal {
+			// No purity score without the cloud verdict: show IP + country only (idle-blue icon).
+			if grade != "high_risk" {
+				grade = "local"
+			}
+			if en {
+				label = fmt.Sprintf("Local check · %s (%s)", report.ExitIP, cc)
+				tip = fmt.Sprintf("LumaIP · %s (%s) · local check", report.ExitIP, cc)
+			} else {
+				label = fmt.Sprintf("本地检测 · %s (%s)", report.ExitIP, cc)
+				tip = fmt.Sprintf("LumaIP · %s (%s) · 本地检测", report.ExitIP, cc)
+			}
+		} else if en {
+			label = fmt.Sprintf("Score %d · %s (%s)", report.HealthScore, report.ExitIP, cc)
+			tip = fmt.Sprintf("LumaIP · %s (%s) · score %d", report.ExitIP, cc, report.HealthScore)
+		} else {
+			label = fmt.Sprintf("状态: %d分 · %s (%s)", report.HealthScore, report.ExitIP, cc)
+			tip = fmt.Sprintf("LumaIP · %s (%s) · 健康分 %d", report.ExitIP, cc, report.HealthScore)
+		}
 		a.trayMgr.UpdateStatus(grade, tip, label)
+	} else if en {
+		a.trayMgr.UpdateStatus("high_risk", "LumaIP · Check failed", "Check failed, please check the network")
 	} else {
 		a.trayMgr.UpdateStatus("high_risk", "LumaIP · 检测异常", "检测异常，请检查网络")
 	}
