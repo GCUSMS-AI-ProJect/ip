@@ -29,7 +29,7 @@
     --seg-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.28);
     --border: rgba(255, 255, 255, 0.06);
     --text: #f5f5f7;
-    --muted: #98989d;
+    --muted: rgba(235, 235, 245, 0.72); /* dark secondary text: brighter than gray, still below --text */
     --blue: #0a84ff;
     --green: #30d158;
     --orange: #ff9f0a;
@@ -49,7 +49,7 @@
   --seg-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.28);
   --border: rgba(255, 255, 255, 0.06);
   --text: #f5f5f7;
-  --muted: #98989d;
+  --muted: rgba(235, 235, 245, 0.72); /* dark secondary text: brighter than gray, still below --text */
   --blue: #0a84ff;
   --green: #30d158;
   --orange: #ff9f0a;
@@ -2353,7 +2353,7 @@ body {
 :root {
   --frame-rgb: 10, 132, 255;
   --edge-gap: 14px; /* transparent gutter; glow reach (spread + blur) stays inside it */
-  --panel-radius: 12px;
+  --panel-radius: 14px;
 }
 
 /* Fixed (not absolute) so the .shell's overflow clip does not cut the outer glow. */
@@ -2363,18 +2363,22 @@ body {
   z-index: 9000;
   pointer-events: none;
   border-radius: var(--panel-radius);
-  border: 1px solid rgba(var(--frame-rgb), 0.42);
+  /* Edge drawn with shadows, not a border: a hard 1px border steps visibly on the curve at
+     100% scaling. A spread ring plus a sub-pixel blur gives an anti-aliased rim. */
+  --rim-a: 0.4;
   box-shadow:
-    0 0 5px 0 rgba(var(--frame-rgb), 0.32),
+    0 0 0 0.5px rgba(var(--frame-rgb), var(--rim-a)),
+    0 0 1.5px 0.5px rgba(var(--frame-rgb), calc(var(--rim-a) * 0.9)),
+    0 0 5px 0 rgba(var(--frame-rgb), 0.3),
     0 0 12px 1px rgba(var(--frame-rgb), 0.14);
-  transition: border-color 0.8s ease, box-shadow 0.8s ease;
+  transition: box-shadow 0.8s ease;
 }
 
 /* Traveling highlight: conic gradient clipped to a 3px ring just outside the panel edge. */
 .frame-ring {
   position: absolute;
   inset: -3px;
-  border-radius: inherit;
+  border-radius: calc(var(--panel-radius) + 3px); /* concentric with the panel */
   padding: 3px;
   background: conic-gradient(
     from var(--frame-angle),
@@ -2397,7 +2401,7 @@ body {
   border-radius: inherit;
   filter: blur(5px);
 }
-.frame-glow .frame-ring { inset: -5px; padding: 5px; }
+.frame-glow .frame-ring { inset: -5px; padding: 5px; border-radius: calc(var(--panel-radius) + 5px); }
 
 .score-frame .frame-ring,
 .score-frame .frame-glow {
@@ -2406,7 +2410,7 @@ body {
 }
 .is-syncing .score-frame {
   animation: frameSweep 2.6s linear infinite;
-  border-color: rgba(var(--frame-rgb), 0.55);
+  --rim-a: 0.55;
 }
 .is-syncing .score-frame .frame-ring { opacity: 1; }
 .is-syncing .score-frame .frame-glow { opacity: 0.85; }
@@ -2420,10 +2424,11 @@ body {
 .score-frame::after {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
-  border: 1px solid rgba(var(--frame-rgb), 0.55);
   box-shadow:
+    0 0 0 0.75px rgba(var(--frame-rgb), 0.5),
+    0 0 2px 0.5px rgba(var(--frame-rgb), 0.45),
     0 0 6px 1px rgba(var(--frame-rgb), 0.45),
     0 0 12px 2px rgba(var(--frame-rgb), 0.22);
   opacity: 0;
