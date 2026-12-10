@@ -51,3 +51,15 @@
 > - **Windows**：若弹出 SmartScreen 蓝屏拦截，点击「更多信息 → 仍要运行」即可。
 > - **macOS**：若提示“无法验证开发者”，请右键应用图标点击「打开」，或在终端执行 `xattr -cr /Applications/LumaIP.app`。
 > - 在线网页版检测：https://ip.workstudioai.top
+
+---
+
+## Star History
+
+<a href="https://star-history.com/#GCUSMS-AI-ProJect/ip&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=GCUSMS-AI-ProJect/ip&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=GCUSMS-AI-ProJect/ip&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=GCUSMS-AI-ProJect/ip&type=Date" />
+  </picture>
+</a>
