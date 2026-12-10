@@ -782,6 +782,31 @@
 
   const SLOW_LATENCY_MS = 800;
 
+  // Window-edge neon frame color follows the live score (spec status palette).
+  const FRAME_RGB = {
+    "is-good": "52, 199, 89",
+    "is-ok": "10, 132, 255",
+    "is-warn": "255, 159, 10",
+    "is-bad": "255, 69, 58",
+    local: "10, 132, 255",
+  };
+  function setFrameTone(tone) {
+    document.documentElement.style.setProperty("--frame-rgb", FRAME_RGB[tone] || FRAME_RGB["is-ok"]);
+  }
+
+  // Match the frame to the OS window corners: macOS ~10px, Windows 11 8px, Windows 10 square.
+  async function initFrameRadius() {
+    const root = document.documentElement.style;
+    const ua = navigator.userAgent || "";
+    if (/Mac OS X/.test(ua)) { root.setProperty("--frame-radius", "10px"); return; }
+    try {
+      const hi = await navigator.userAgentData?.getHighEntropyValues?.(["platformVersion"]);
+      const major = parseInt(String(hi?.platformVersion || "").split(".")[0], 10);
+      if (major > 0 && major < 13) root.setProperty("--frame-radius", "0px"); // Windows 10
+    } catch (_) {}
+  }
+  initFrameRadius();
+
   // Country name in the UI language (backend sends Chinese names regardless of language).
   function countryName(cc, fallback) {
     const code = String(cc || "").toUpperCase();
@@ -905,6 +930,7 @@
       if ($("geo-asn-chip")) $("geo-asn-chip").classList.add("hidden");
       const orb = $("score-orb");
       if (orb) orb.className = "score-orb is-bad";
+      setFrameTone("is-bad");
       if ($("orb-num")) $("orb-num").textContent = "!";
       if ($("orb-label")) $("orb-label").textContent = d.errLabel;
       if ($("orb-ring")) $("orb-ring").setAttribute("stroke-dashoffset", "144.51");
@@ -979,6 +1005,7 @@
     if (local) {
       // No purity score without the cloud verdict: neutral orb instead of a fake "0".
       if (orb) orb.className = "score-orb is-idle";
+      setFrameTone("local");
       if ($("orb-num")) $("orb-num").textContent = "--";
       if ($("orb-label")) $("orb-label").textContent = d.localLabel;
       if (ring) ring.setAttribute("stroke-dashoffset", "144.51");
@@ -994,6 +1021,7 @@
         cls = "is-ok"; label = d.gradeOk;
       }
       if (orb) orb.className = `score-orb ${cls}`;
+      setFrameTone(cls);
       if ($("orb-num")) $("orb-num").textContent = String(score);
       if ($("orb-label")) $("orb-label").textContent = label;
       if (ring) {

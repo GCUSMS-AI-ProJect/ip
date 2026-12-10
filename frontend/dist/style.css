@@ -325,8 +325,22 @@ html, body {
   height: 13.5px;
 }
 
+.hero-tool-btn .spin-target {
+  width: 14px;
+  height: 14px;
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
 .hero-tool-btn.is-spinning .spin-target {
   animation: spin 0.9s linear infinite;
+}
+
+/* Keep the spinner on a fixed axis: no hover lift while it rotates. */
+.hero-tool-btn.is-spinning,
+.hero-tool-btn.is-spinning:hover {
+  transform: none;
 }
 
 .label-xs {
@@ -2272,33 +2286,80 @@ html, body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.topbar { position: relative; }
-.sync-line {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.3s ease;
+/* ================================================================
+   Window-edge neon frame (replaces the topbar sweep line)
+   - At rest: a soft hairline + feathered inner glow in the live score color.
+   - While checking: a brighter arc of the same color travels around the edge,
+     with a blurred halo. Restrained: low alpha, slow, no flashing.
+   --frame-rgb is set from the score (JS); --frame-radius matches the OS window corners.
+   ================================================================ */
+@property --frame-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+:root {
+  --frame-rgb: 10, 132, 255;
+  --frame-radius: 8px;
+}
+
+.score-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
   pointer-events: none;
+  border-radius: var(--frame-radius);
+  border: 1.5px solid rgba(var(--frame-rgb), 0.42);
+  box-shadow:
+    inset 0 0 8px 0 rgba(var(--frame-rgb), 0.30),
+    inset 0 0 26px 2px rgba(var(--frame-rgb), 0.10);
+  transition: border-color 0.8s ease, box-shadow 0.8s ease;
 }
-.sync-line span {
+
+/* Traveling highlight: conic gradient clipped to a 3px ring. */
+.frame-ring {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 38%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgba(10, 132, 255, 0), var(--blue), rgba(10, 132, 255, 0));
-  left: -38%;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(
+    from var(--frame-angle),
+    rgba(var(--frame-rgb), 0) 0%,
+    rgba(var(--frame-rgb), 0) 58%,
+    rgba(var(--frame-rgb), 0.9) 78%,
+    rgba(255, 255, 255, 0.85) 80%,
+    rgba(var(--frame-rgb), 0.9) 82%,
+    rgba(var(--frame-rgb), 0) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.is-syncing .sync-line { opacity: 1; }
-.is-syncing .sync-line span { animation: syncSlide 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-@keyframes syncSlide {
-  from { left: -38%; }
-  to { left: 100%; }
+
+/* Neon halo: the same ring, blurred (filter on the parent so the glow bleeds past the mask). */
+.frame-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  filter: blur(7px);
+}
+.frame-glow .frame-ring { padding: 4px; }
+
+.score-frame .frame-ring,
+.score-frame .frame-glow {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.is-syncing .score-frame {
+  animation: frameSweep 2.6s linear infinite;
+  border-color: rgba(var(--frame-rgb), 0.55);
+}
+.is-syncing .score-frame .frame-ring { opacity: 1; }
+.is-syncing .score-frame .frame-glow { opacity: 0.85; }
+
+@keyframes frameSweep {
+  to { --frame-angle: 360deg; }
 }
 
 /* Score orb: a blue arc orbits the ring and the orb breathes while checking. */
@@ -2345,7 +2406,7 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   .is-syncing .sync-dot,
-  .is-syncing .sync-line span,
+  .is-syncing .score-frame,
   .is-syncing .orb-scan,
   .is-syncing .score-orb,
   .is-syncing .dot.is-idle,
