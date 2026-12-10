@@ -1070,6 +1070,52 @@
     $("how-overlay")?.classList.add("hidden");
   }
 
+  // Guess a Clash node's country from its name so lists can show a flag: flag emoji, a leading
+  // 2-letter code ("us Los Angeles"), or a country / big-city name in Chinese or English.
+  const NODE_CC = [
+    [/澳门|澳門|macau|macao/i, "MO"],
+    [/香港|hong\s*kong|\bhk\b/i, "HK"],
+    [/台湾|台灣|台北|taiwan|taipei|\btw\b/i, "TW"],
+    [/日本|东京|東京|大阪|japan|tokyo|osaka|\bjp\b/i, "JP"],
+    [/新加坡|狮城|獅城|singapore|\bsg\b/i, "SG"],
+    [/韩国|韓國|首尔|首爾|korea|seoul|\bkr\b/i, "KR"],
+    [/美国|美國|洛杉矶|洛杉磯|圣何塞|聖荷西|西雅图|纽约|紐約|硅谷|united\s*states|america|los\s*angeles|san\s*jose|seattle|new\s*york|silicon\s*valley|\busa?\b/i, "US"],
+    [/英国|英國|伦敦|倫敦|united\s*kingdom|britain|london|\buk\b|\bgb\b/i, "GB"],
+    [/德国|德國|法兰克福|法蘭克福|germany|frankfurt|\bde\b/i, "DE"],
+    [/荷兰|荷蘭|阿姆斯特丹|netherlands|amsterdam|\bnl\b/i, "NL"],
+    [/法国|法國|巴黎|france|paris|\bfr\b/i, "FR"],
+    [/加拿大|canada|toronto|vancouver|\bca\b/i, "CA"],
+    [/澳大利亚|澳洲|悉尼|australia|sydney|\bau\b/i, "AU"],
+    [/俄罗斯|俄羅斯|莫斯科|russia|moscow|\bru\b/i, "RU"],
+    [/土耳其|turkey|türkiye|istanbul|\btr\b/i, "TR"],
+    [/越南|vietnam|\bvn\b/i, "VN"],
+    [/印度|india|mumbai/i, "IN"],
+    [/巴西|brazil|\bbr\b/i, "BR"],
+    [/瑞士|switzerland|zurich|\bch\b/i, "CH"],
+    [/瑞典|sweden|stockholm|\bse\b/i, "SE"],
+    [/意大利|義大利|italy|milan/i, "IT"],
+    [/中国|中國|china|\bcn\b/i, "CN"],
+  ];
+  function nodeCountry(name) {
+    const s = String(name || "");
+    const pair = s.match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
+    if (pair) {
+      const cc = [...pair[0]].map((c) => String.fromCharCode(c.codePointAt(0) - 0x1f1e6 + 65)).join("");
+      return cc === "UK" ? "GB" : cc;
+    }
+    for (const [re, cc] of NODE_CC) if (re.test(s)) return cc;
+    return "";
+  }
+  const GLOBE_SVG = `<svg class="node-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/></svg>`;
+  function nodeOptHtml(n, active) {
+    const cc = nodeCountry(n);
+    const mark = cc ? renderFlagSvg(cc) : GLOBE_SVG;
+    const name = escapeHtml(n);
+    // Windows has no flag emoji (shows "JP"); the drawn flag replaces it, the data keeps the full name.
+    const shown = escapeHtml(String(n).replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, "").trim() || n);
+    return `<button type="button" class="node-opt${active ? " active" : ""}" data-node="${name}"><span class="node-opt-main"><span class="node-flag">${mark}</span><span class="node-opt-name" title="${name}">${shown}</span></span>${active ? "<span>✓</span>" : ""}</button>`;
+  }
+
   function renderReport(r) {
     if (!r) return;
     lastReport = r;
@@ -2048,7 +2094,7 @@
           return;
         }
         listEl.innerHTML = res.nodes
-          .map((n) => `<button type="button" class="node-opt${n === res.now ? " active" : ""}" data-node="${escapeHtml(n)}"><span class="node-opt-name" title="${escapeHtml(n)}">${escapeHtml(n)}</span>${n === res.now ? "<span>✓</span>" : ""}</button>`)
+          .map((n) => nodeOptHtml(n, n === res.now))
           .join("");
       } catch (_) {
         listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
@@ -2104,7 +2150,7 @@
         }
         const cur = $("set-backup-node")?.value.trim() || "";
         listEl.innerHTML = res.nodes
-          .map((n) => `<button type="button" class="node-opt${n === cur ? " active" : ""}" data-node="${escapeHtml(n)}"><span class="node-opt-name" title="${escapeHtml(n)}">${escapeHtml(n)}</span>${n === cur ? "<span>✓</span>" : ""}</button>`)
+          .map((n) => nodeOptHtml(n, n === cur))
           .join("");
       } catch (_) {
         listEl.innerHTML = `<div class="hist-empty">${t().noClashNodes}</div>`;
@@ -2120,6 +2166,7 @@
     });
 
     document.addEventListener("click", (e) => {
+      if (!e.target.closest(".backup-picker-row")) bPop?.classList.add("hidden");
       if (!e.target.closest(".proxy-pill-wrap")) {
         nodePop?.classList.add("hidden");
         proxyWrap?.classList.remove("open");

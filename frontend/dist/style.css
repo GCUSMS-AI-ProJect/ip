@@ -2890,3 +2890,31 @@ body {
 .ai-row.just-in .ai-meta { animation: probeIn 0.35s var(--spring); }
 @keyframes probeIn { from { opacity: 0; transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .ai-row.just-in .ai-meta { animation: none; } }
+
+/* Backup-node picker (Preferences > Connection): floats over the rows below instead of pushing
+   them down. The card normally clips its rows, so this one card lets the list overflow. */
+#spane-network .list-card { overflow: visible; }
+.backup-picker-row { position: relative; }
+.node-popover.backup-pop {
+  top: calc(100% - 8px);
+  left: 12px;
+  right: 12px;
+  z-index: 600;
+}
+
+/* Node lists: flag (or globe when the country is unknown) + name */
+.node-opt-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.node-flag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 12px;
+}
+.node-flag .flag-svg { width: 16px; height: 12px; }
+.node-globe { width: 13px; height: 13px; color: var(--muted); }
