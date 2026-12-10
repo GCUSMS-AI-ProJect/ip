@@ -9,22 +9,22 @@ import (
 )
 
 const (
-	modAlt       = 0x0001
-	modNoRepeat  = 0x4000
-	vkL          = 0x4C
-	wmHotkey     = 0x0312
-	wmQuit       = 0x0012
-	hotkeyID     = 1
+	modAlt      = 0x0001
+	modNoRepeat = 0x4000
+	vkL         = 0x4C
+	wmHotkey    = 0x0312
+	wmQuit      = 0x0012
+	hotkeyID    = 1
 )
 
 var (
-	user32           = syscall.NewLazyDLL("user32.dll")
-	kernel32         = syscall.NewLazyDLL("kernel32.dll")
-	pRegisterHotKey  = user32.NewProc("RegisterHotKey")
-	pUnregisterKey   = user32.NewProc("UnregisterHotKey")
-	pGetMessageW     = user32.NewProc("GetMessageW")
-	pPostThreadMsgW  = user32.NewProc("PostThreadMessageW")
-	pGetCurThreadID  = kernel32.NewProc("GetCurrentThreadId")
+	user32          = syscall.NewLazyDLL("user32.dll")
+	kernel32        = syscall.NewLazyDLL("kernel32.dll")
+	pRegisterHotKey = user32.NewProc("RegisterHotKey")
+	pUnregisterKey  = user32.NewProc("UnregisterHotKey")
+	pGetMessageW    = user32.NewProc("GetMessageW")
+	pPostThreadMsgW = user32.NewProc("PostThreadMessageW")
+	pGetCurThreadID = kernel32.NewProc("GetCurrentThreadId")
 )
 
 type msg struct {

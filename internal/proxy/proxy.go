@@ -13,14 +13,14 @@ import (
 )
 
 type Status struct {
-	Mode          string `json:"mode"`            // "system_proxy" | "tun" | "direct"
-	Label         string `json:"label"`           // Human-readable summary
-	ProxyAddress  string `json:"proxy_address"`   // e.g. "127.0.0.1:7890"
-	TunInterface  string `json:"tun_interface"`   // e.g. "Meta" / "Mihomo" / "utun3"
+	Mode          string `json:"mode"`          // "system_proxy" | "tun" | "direct"
+	Label         string `json:"label"`         // Human-readable summary
+	ProxyAddress  string `json:"proxy_address"` // e.g. "127.0.0.1:7890"
+	TunInterface  string `json:"tun_interface"` // e.g. "Meta" / "Mihomo" / "utun3"
 	ClashDetected bool   `json:"clash_detected"`
-	ClashAPI      string `json:"clash_api"`       // Auto-detected or configured working controller URL
-	ClashSecret   string `json:"-"`               // Auto-discovered secret (kept in memory only)
-	ClashNode     string `json:"clash_node"`      // Currently selected node if Clash API reachable
+	ClashAPI      string `json:"clash_api"`  // Auto-detected or configured working controller URL
+	ClashSecret   string `json:"-"`          // Auto-discovered secret (kept in memory only)
+	ClashNode     string `json:"clash_node"` // Currently selected node if Clash API reachable
 	ClashVersion  string `json:"clash_version"`
 }
 

@@ -20,21 +20,30 @@
 
 ## 界面预览
 
-<div align="center">
-  <img src="docs/preview-main.png" width="320" alt="LumaIP 主界面" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/preview-defense.png" width="320" alt="LumaIP 主动防御设置" />
-</div>
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/preview-main.png" width="300" alt="LumaIP 主界面" /><br /><sub>主界面：出口 IP、评分与 AI 节点逐个返回</sub></td>
+    <td align="center"><img src="docs/preview-how.png" width="300" alt="检测原理" /><br /><sub>检测原理：每项检测怎么做、本次结果</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/preview-settings.png" width="300" alt="常规设置" /><br /><sub>常规：窗口透明度、五种界面语言</sub></td>
+    <td align="center"><img src="docs/preview-defense.png" width="300" alt="主动防御设置" /><br /><sub>防御：敏感度、自动断连、允许地区（国旗）</sub></td>
+  </tr>
+</table>
 
 ---
 
 ## 核心功能
 
 - **出口 IP 血统与可解释评分**：实时识别出口 IP、国家旗帜、ASN、**住宅/商宽/机房 IDC** 及 **原生/广播 IP** 标签，点击健康分圆球可展开透明扣分明细。
-- **AI 节点可用性**：并发探测 Claude、ChatGPT、Gemini、Grok、OpenRouter 连通状态与延迟，识别分流一致性。
+- **AI 节点可用性**：经当前代理探测 Claude、ChatGPT、Gemini、Grok、OpenRouter，哪个先返回就先显示；慢节点等足 8 秒、快速失败自动重试一次，并标出不可达原因（超时 / 连接中断 / 解析失败等），同时识别分流一致性。
+- **检测原理一目了然**：主页 ⓘ 按钮打开说明窗口，逐项解释每项检测的方法、本次各站点结果，以及受限地区（国旗 + 名称）。
 - **全链路防泄露巡检**：一站式排查 DNS 泄露（可展开全部解析器）、UDP/STUN 泄露、本地宽带 IPv6 偷跑、透明代理头泄露、6 源 DNSBL 黑名单与网卡 DNS 残留。
-- **主流代理零配置联动**：自动识别 Clash Verge Rev（含服务模式管道）、Sparkle / Mihomo Party、FlClash、Hiddify、ClashX 等控制器，支持**一键切线、一键优选最纯净节点、换线自动清 DNS 缓存**与高危自动熔断。
-- **轻量原生体验**：单文件免安装、托盘常驻、窗口置顶、`Alt + L` 快捷唤出、自动检查更新，内置中英文双语与深浅色自适应。
+- **主流代理零配置联动**：自动识别 Clash Verge Rev（含服务模式管道）、Sparkle / Mihomo Party、FlClash、Hiddify、ClashX 等控制器，支持**一键切线、择优节点、换线自动清 DNS 缓存**与高危自动熔断。
+- **轻量原生体验**：单文件免安装、托盘常驻、窗口置顶、`Alt + L` 快捷唤出、自动检查更新。
+- **通透界面**：窗口可透明（30%–100% 滑动调节），边框随实时评分变色并向外柔和发光；深浅色自适应。
+- **五种界面语言**：简体中文、繁體中文、English、日本語、한국어。
+- **账号（可选）**：不登录也能使用本地检测；登录后解锁云端纯净度评分、DNS 与黑名单研判，并可在个人主页编辑资料、常用 AI 标签和修改密码。
 
 ---
 

@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	k32          = syscall.NewLazyDLL("kernel32.dll")
-	pWaitNamedP  = k32.NewProc("WaitNamedPipeW")
+	k32         = syscall.NewLazyDLL("kernel32.dll")
+	pWaitNamedP = k32.NewProc("WaitNamedPipeW")
 )
 
 type pipeAddr string

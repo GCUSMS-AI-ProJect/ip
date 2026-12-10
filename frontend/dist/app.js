@@ -7,8 +7,6 @@
 
   const I18N = {
     zh: {
-      syncing: "正在同步网络状态...",
-      syncingShort: "正在同步检测...",
       syncSteps: ["正在测速 AI 节点…", "正在检查 DNS 解析…", "正在检查 UDP / IPv6…", "正在获取云端研判…"],
       accountLogin: "登录",
       accountTip: "登录 / 注册",
@@ -176,13 +174,6 @@
       regionsTitle: "只允许指定安全地区",
       regionsSub: "飘出所选地区时提醒",
       regAny: "不限",
-      regUS: "美国",
-      regJP: "日本",
-      regSG: "新加坡",
-      regTW: "台湾",
-      regGB: "英国",
-      regDE: "德国",
-      regNL: "荷兰",
       aiSplitTitle: "AI 分流一致性检查",
       aiSplitSub: "Claude / ChatGPT / Grok 走了不同线路时提醒你",
       backupNodeTitle: "优先切换的备用线路名（选填）",
@@ -190,7 +181,6 @@
       clashApiTitle: "Clash / Mihomo 控制地址（可选）",
       clashSecretTitle: "Clash 控制密钥 Secret（可选）",
       clashSecretPh: "未设置密钥可留空",
-      backendUrlTitle: "LumaIP 后端地址",
       saveParams: "保存参数配置",
       coffeeTitle: "请小明喝咖啡",
       openWeb: "查看官网",
@@ -276,7 +266,6 @@
       tipLock: "记住当前好用的 IP，一旦线路偷偷变了立刻提醒你",
       tipSwitch: "通过 Clash 自动切到另一条安全线路",
       tipKill: "马上断开当前所有代理连接，防止暴露真实位置",
-      tipLang: "Switch to English",
       tipHow: "检测原理",
       howTitle: "检测原理",
       howIntro: "所有检测都从你的电脑发起，经过你当前的代理线路，模拟网站看到的你。结果反映的是检测那一刻的线路状况。",
@@ -302,8 +291,6 @@
       unreachTip: (r) => `不可达：${r}`,
     },
     en: {
-      syncing: "Syncing network status...",
-      syncingShort: "Syncing...",
       syncSteps: ["Testing AI endpoints…", "Checking DNS…", "Checking UDP / IPv6…", "Fetching cloud analysis…"],
       accountLogin: "Sign in",
       accountTip: "Sign in / Register",
@@ -471,13 +458,6 @@
       regionsTitle: "Allowed Safe Regions",
       regionsSub: "Alert if exit leaves selected regions",
       regAny: "Any",
-      regUS: "US",
-      regJP: "JP",
-      regSG: "SG",
-      regTW: "TW",
-      regGB: "UK",
-      regDE: "DE",
-      regNL: "NL",
       aiSplitTitle: "AI Split-Routing Consistency",
       aiSplitSub: "Alert if Claude / ChatGPT / Grok use different exit IPs",
       backupNodeTitle: "Preferred Backup Node (Optional)",
@@ -485,7 +465,6 @@
       clashApiTitle: "Clash / Mihomo Controller URL",
       clashSecretTitle: "Clash Secret (Optional)",
       clashSecretPh: "Leave blank if no secret",
-      backendUrlTitle: "LumaIP Backend URL",
       saveParams: "Save Parameters",
       coffeeTitle: "Buy Xiaoming a Coffee",
       openWeb: "Website",
@@ -571,7 +550,6 @@
       tipLock: "Pin current IP and alert immediately if it drifts",
       tipSwitch: "Switch to a backup node via Clash/Mihomo",
       tipKill: "Close all active Clash connections immediately",
-      tipLang: "切换到中文",
       tipHow: "How checks work",
       howTitle: "How the checks work",
       howIntro: "Every check starts on your computer and goes through your current proxy route, so it sees you the way websites do. Results reflect the route at the moment of the check.",
@@ -811,7 +789,6 @@
       if (rows[0]) rows[0].querySelector(".row-title").textContent = d.backupNodeTitle;
       if (rows[1]) rows[1].querySelector(".row-title").textContent = d.clashApiTitle;
       if (rows[2]) rows[2].querySelector(".row-title").textContent = d.clashSecretTitle;
-      if (rows[3]) rows[3].querySelector(".row-title").textContent = d.backendUrlTitle;
     }
 
     if ($("set-backup-node")) $("set-backup-node").placeholder = d.backupNodePh;
@@ -826,6 +803,13 @@
     thBtns.forEach((b, i) => { if (thLabels[i]) b.textContent = thLabels[i]; });
 
     if (lastReport) renderReport(lastReport);
+    else {
+      // Before the first report the placeholders are still the HTML defaults (Chinese).
+      setText("#ip-value", d.detecting);
+      setText("#geo-loc-text", d.detectingGeo);
+      setText("#proxy-label", d.detectingProxy);
+      setText("#footer-time", d.waitSync);
+    }
     updateAuthGate(); // account pill / popover login text follow the language
     if (lastGuard) renderGuardStatus(lastGuard);
     setSegValue("seg-lang", curLang(), true);
@@ -1540,7 +1524,6 @@
     renderRegionChips();
     $("set-clash-api").value = settings.clash_api || "";
     $("set-clash-secret").value = settings.clash_secret || "";
-    $("set-backend-url").value = settings.backend_url || "https://ip.workstudioai.top";
     requestAnimationFrame(() => {
       updateSettingsNavIndicator(true);
       updateSegThumb("seg-interval", true);
@@ -1719,6 +1702,10 @@
       const errEl = $("auth-error");
       const subBtn = $("btn-auth-submit");
       errEl?.classList.add("hidden");
+      if (authMode === "login" && !account) {
+        if (errEl) { errEl.textContent = t().authNeedAccount; errEl.classList.remove("hidden"); }
+        return;
+      }
       if (subBtn) {
         subBtn.disabled = true;
         subBtn.textContent = t().authWorking;
@@ -2019,7 +2006,6 @@
         backup_node: $("set-backup-node").value.trim(),
         clash_api: $("set-clash-api").value.trim(),
         clash_secret: $("set-clash-secret").value.trim(),
-        backend_url: $("set-backend-url").value.trim() || "https://ip.workstudioai.top",
       };
       try {
         settings = await goApp()?.SaveSettings(next);

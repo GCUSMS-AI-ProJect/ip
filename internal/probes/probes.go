@@ -50,11 +50,6 @@ type AuditReport struct {
 	Notice         string           `json:"notice,omitempty"` // why the report is local-only
 }
 
-func fetchTraceIP(client *http.Client, url string) string {
-	ip, _ := fetchTrace(client, url)
-	return ip
-}
-
 // fetchTrace reads Cloudflare's /cdn-cgi/trace: the exit IP and its country ("loc").
 func fetchTrace(client *http.Client, url string) (ip, loc string) {
 	req, err := http.NewRequest("GET", url, nil)
