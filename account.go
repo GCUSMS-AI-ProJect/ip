@@ -2,7 +2,8 @@ package main
 
 // Account: sign-in / sign-up, profile and password, all backed by the LumaIP server.
 //
-// Backend contract used here (adjust the paths below if the server differs):
+// Backend contract used here (implemented by the isp FastAPI server, app/main.py; login accepts
+// a nickname only when it matches exactly one account):
 //
 //	POST  /api/auth/register  {email, password, nickname}         -> {token, user:{email, nickname}}
 //	POST  /api/auth/login     {email | username, password}        -> {token, user:{email, nickname}}

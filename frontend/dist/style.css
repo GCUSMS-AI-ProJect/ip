@@ -2362,6 +2362,28 @@ html, body {
   to { --frame-angle: 360deg; }
 }
 
+/* At rest (check finished): the edge breathes slowly in the score color.
+   A separate glow layer fades in and out so only opacity animates (cheap, smooth). */
+.score-frame::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 1.5px solid rgba(var(--frame-rgb), 0.5);
+  box-shadow:
+    inset 0 0 12px 1px rgba(var(--frame-rgb), 0.32),
+    inset 0 0 34px 4px rgba(var(--frame-rgb), 0.12);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.shell:not(.is-syncing) .score-frame::after {
+  animation: frameBreath 6s ease-in-out infinite;
+}
+@keyframes frameBreath {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
 /* Score orb: a blue arc orbits the ring and the orb breathes while checking. */
 .orb-scan {
   fill: none;
@@ -2407,6 +2429,7 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .is-syncing .sync-dot,
   .is-syncing .score-frame,
+  .shell:not(.is-syncing) .score-frame::after,
   .is-syncing .orb-scan,
   .is-syncing .score-orb,
   .is-syncing .dot.is-idle,
