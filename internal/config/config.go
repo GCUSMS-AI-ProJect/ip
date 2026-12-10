@@ -34,6 +34,8 @@ type Settings struct {
 	CheckProxyHdr   bool     `json:"check_proxy_header"`
 	AuthToken       string   `json:"auth_token"`
 	UserEmail       string   `json:"user_email"`
+	Nickname        string   `json:"nickname"` // display name / username
+	AITags          []string `json:"ai_tags"`  // favourite AI vendors (display only)
 }
 
 func DefaultSettings() Settings {
@@ -77,6 +79,13 @@ func NewStore() *Store {
 		path:     filepath.Join(cfgDir, "config.json"),
 		settings: DefaultSettings(),
 	}
+	s.load()
+	return s
+}
+
+// NewStoreAt opens a store backed by an explicit file (used by tests).
+func NewStoreAt(path string) *Store {
+	s := &Store{path: path, settings: DefaultSettings()}
 	s.load()
 	return s
 }

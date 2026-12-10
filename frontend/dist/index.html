@@ -271,10 +271,6 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             <span id="snav-lbl-about">关于</span>
           </button>
-          <button type="button" class="snav-btn" data-spane="account">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span id="snav-lbl-account">账号</span>
-          </button>
         </aside>
 
         <!-- Right Category Panes -->
@@ -567,56 +563,109 @@
             </div>
             <div class="about-foot" id="about-foot">© 2026 LumaIP · 免费开源</div>
           </div>
-
-          <!-- Pane 6: Beta Account Login / Register (Optional) -->
-          <div class="spane" id="spane-account">
-            <div class="card auth-card" id="account-guest">
-              <div class="beta-head">
-                <span class="beta-badge" id="beta-badge">内测通道</span>
-                <div class="beta-title" id="auth-title">注册 / 登录进入内测优化版</div>
-                <div class="beta-sub" id="auth-sub">默认免登录即可使用基础功能；注册登录后可进入内测优化版本，优先体验新特性</div>
-              </div>
-              <div class="seg-control" id="seg-auth-mode" role="radiogroup" aria-label="登录方式">
-                <span class="seg-thumb" aria-hidden="true"></span>
-                <button type="button" class="seg-btn active" data-val="register" id="auth-tab-reg">邮箱注册</button>
-                <button type="button" class="seg-btn" data-val="login" id="auth-tab-login">已有账号登录</button>
-              </div>
-              <form class="auth-form" id="auth-form">
-                <div class="auth-field">
-                  <label class="auth-lbl" for="auth-email" id="lbl-auth-email">邮箱地址</label>
-                  <input class="apple-input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required />
-                </div>
-                <div class="auth-field">
-                  <label class="auth-lbl" for="auth-password" id="lbl-auth-pass">密码</label>
-                  <input class="apple-input" id="auth-password" type="password" autocomplete="current-password" placeholder="至少 6 位密码" required />
-                </div>
-                <div class="auth-field" id="auth-nick-wrap">
-                  <label class="auth-lbl" for="auth-nickname" id="lbl-auth-nick">昵称（选填）</label>
-                  <input class="apple-input" id="auth-nickname" type="text" placeholder="留空默认使用邮箱前缀" />
-                </div>
-                <div class="auth-error hidden" id="auth-error"></div>
-                <button type="submit" class="primary-btn" id="btn-auth-submit">注册并加入内测版</button>
-              </form>
-            </div>
-
-            <div class="card list-card hidden" id="account-logged">
-              <div class="list-row">
-                <div>
-                  <div class="row-title" id="lbl-beta-active">已加入内测优化版</div>
-                  <div class="row-sub tabular" id="about-user-email">--</div>
-                </div>
-                <span class="pill is-good" id="pill-beta-on">已激活</span>
-              </div>
-              <div class="list-row">
-                <div>
-                  <div class="row-title" id="lbl-beta-note-title">账号状态</div>
-                  <div class="row-sub" id="lbl-beta-note-sub">当前已解锁内测优化通道，退出后仍可免登录使用</div>
-                </div>
-                <button type="button" class="logout-mini-btn" id="btn-logout">退出登录</button>
-              </div>
-            </div>
-          </div>
         </div>
+      </div>
+    </main>
+
+    <!-- Account: standalone page (sign in / sign up, then personal profile) -->
+    <main class="content account-shell hidden" id="account-view">
+      <div class="settings-head">
+        <button class="text-btn" id="btn-account-back">‹ 返回</button>
+        <span class="acct-title" id="acct-title">账号</span>
+        <span style="width:44px;"></span>
+      </div>
+
+      <!-- Signed out -->
+      <section class="card acct-card" id="account-guest">
+        <div class="acct-hero">
+          <div class="acct-avatar is-guest" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="acct-hero-title" id="auth-title">登录 LumaIP</div>
+          <div class="acct-hero-sub" id="auth-sub"></div>
+        </div>
+        <div class="seg-control" id="seg-auth-mode" role="radiogroup" aria-label="登录方式">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn active" data-val="login" id="auth-tab-login">登录</button>
+          <button type="button" class="seg-btn" data-val="register" id="auth-tab-reg">注册</button>
+        </div>
+        <form class="auth-form" id="auth-form" novalidate>
+          <div class="auth-field" id="auth-account-wrap">
+            <label class="auth-lbl" for="auth-account" id="lbl-auth-account">用户名或邮箱</label>
+            <input class="apple-input" id="auth-account" type="text" autocomplete="username" placeholder="you@example.com" />
+          </div>
+          <div class="auth-field hidden" id="auth-nick-wrap">
+            <label class="auth-lbl" for="auth-nickname" id="lbl-auth-nick">用户名</label>
+            <input class="apple-input" id="auth-nickname" type="text" autocomplete="nickname" maxlength="32" placeholder="留空默认使用邮箱前缀" />
+          </div>
+          <div class="auth-field hidden" id="auth-email-wrap">
+            <label class="auth-lbl" for="auth-email" id="lbl-auth-email">邮箱</label>
+            <input class="apple-input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="auth-field">
+            <label class="auth-lbl" for="auth-password" id="lbl-auth-pass">密码</label>
+            <input class="apple-input" id="auth-password" type="password" autocomplete="current-password" placeholder="至少 6 位密码" />
+          </div>
+          <div class="auth-error hidden" id="auth-error"></div>
+          <button type="submit" class="primary-btn" id="btn-auth-submit">登录</button>
+        </form>
+      </section>
+
+      <!-- Signed in: personal profile -->
+      <div class="acct-profile hidden" id="account-logged">
+        <section class="card acct-card acct-id">
+          <div class="acct-avatar" id="pf-avatar">?</div>
+          <div class="acct-id-meta">
+            <div class="acct-name" id="pf-name">--</div>
+            <div class="acct-email tabular" id="about-user-email">--</div>
+          </div>
+          <span class="pill is-good" id="pf-sync-pill">已登录</span>
+        </section>
+
+        <section class="card list-card">
+          <div class="card-head-row"><span class="card-head-title" id="pf-head-info">个人资料</span></div>
+          <div class="list-row stack">
+            <label class="row-title" for="pf-nickname" id="lbl-pf-nick">用户名</label>
+            <input class="apple-input" id="pf-nickname" type="text" maxlength="32" autocomplete="nickname" />
+          </div>
+          <div class="list-row stack">
+            <label class="row-title" for="pf-email" id="lbl-pf-email">邮箱</label>
+            <input class="apple-input" id="pf-email" type="email" autocomplete="email" placeholder="补充你的常用邮箱" />
+          </div>
+          <div class="list-row stack">
+            <div class="row-head-inline">
+              <div class="row-title" id="lbl-pf-tags">常用 AI</div>
+              <div class="row-sub" id="pf-tags-meta">点击选择，仅作展示</div>
+            </div>
+            <div class="ai-tag-grid" id="pf-tags" role="group"></div>
+          </div>
+          <div class="list-row stack">
+            <div class="auth-error hidden" id="pf-error"></div>
+            <button type="button" class="primary-btn" id="btn-pf-save">保存资料</button>
+          </div>
+        </section>
+
+        <section class="card list-card">
+          <div class="card-head-row"><span class="card-head-title" id="pf-head-pw">密码</span></div>
+          <div class="list-row stack">
+            <label class="row-title" for="pw-old" id="lbl-pw-old">当前密码</label>
+            <input class="apple-input" id="pw-old" type="password" autocomplete="current-password" />
+          </div>
+          <div class="list-row stack">
+            <label class="row-title" for="pw-new" id="lbl-pw-new">新密码</label>
+            <input class="apple-input" id="pw-new" type="password" autocomplete="new-password" placeholder="至少 6 位" />
+          </div>
+          <div class="list-row stack">
+            <label class="row-title" for="pw-confirm" id="lbl-pw-confirm">确认新密码</label>
+            <input class="apple-input" id="pw-confirm" type="password" autocomplete="new-password" />
+          </div>
+          <div class="list-row stack">
+            <div class="auth-error hidden" id="pw-error"></div>
+            <button type="button" class="primary-btn" id="btn-pw-save">修改密码</button>
+          </div>
+        </section>
+
+        <button type="button" class="acct-logout" id="btn-logout">退出登录</button>
       </div>
     </main>
 

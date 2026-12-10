@@ -93,7 +93,7 @@
       betaActivePill: "已激活",
       betaNoteTitle: "账号状态",
       betaNoteSub: "已开启完整云端研判；退出登录后仅保留本地检测",
-      toastBetaJoined: "已登录，欢迎加入内测优化版",
+      toastBetaJoined: "已登录",
       aboutVersion: "版本 v1.3.0",
       aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
       aboutAuthor: "作者 GitHub",
@@ -103,18 +103,42 @@
       aboutAccount: "当前登录邮箱",
       logoutBtn: "退出登录",
       toastLoggedOut: "已退出登录",
-      authTitle: "注册 / 登录进入内测优化版",
-      authSub: "未登录时仅提供本地检测（出口 IP、AI 连通性、UDP / IPv6 泄露）；登录后解锁 IP 纯净度评分、DNS 泄露与黑名单检测",
-      authTabReg: "邮箱注册",
-      authTabLogin: "已有账号登录",
-      authEmailLbl: "邮箱地址",
+      authTitle: "登录 LumaIP",
+      authSub: "登录后同步你的个人资料，并解锁完整的云端研判（IP 纯净度、DNS 泄露与黑名单检测）",
+      authTabReg: "注册",
+      authTabLogin: "登录",
+      authAccountLbl: "用户名或邮箱",
+      authEmailLbl: "邮箱",
       authPassLbl: "密码",
       authPassPh: "至少 6 位密码",
-      authNickLbl: "昵称（选填）",
+      authNickLbl: "用户名",
       authNickPh: "留空默认使用邮箱前缀",
-      authSubmitReg: "注册并加入内测版",
-      authSubmitLogin: "登录并加入内测版",
+      authSubmitReg: "注册",
+      authSubmitLogin: "登录",
       authWorking: "正在验证...",
+      acctTitle: "账号",
+      acctBack: "‹ 返回",
+      pfHeadInfo: "个人资料",
+      pfNick: "用户名",
+      pfEmail: "邮箱",
+      pfEmailPh: "补充你的常用邮箱",
+      pfTags: "常用 AI",
+      pfTagsMeta: (n) => (n ? `已选 ${n} 个 · 仅作展示` : "点击选择，仅作展示"),
+      pfSave: "保存资料",
+      pfSaving: "正在保存...",
+      pfSaved: "资料已保存并同步",
+      pfSignedIn: "已登录",
+      pfLocalOnly: "仅本机",
+      pwHead: "密码",
+      pwOld: "当前密码",
+      pwNew: "新密码",
+      pwNewPh: "至少 6 位",
+      pwConfirm: "确认新密码",
+      pwSave: "修改密码",
+      pwSaving: "正在修改...",
+      pwMismatch: "两次输入的新密码不一致",
+      pwChanged: "密码已修改",
+      authNeedAccount: "请输入用户名或邮箱",
       clashAutoHint: "支持自动探测",
       clashFoundHint: (api) => api.startsWith("pipe://") ? "已自动识别 Clash 管道" : api.startsWith("unix://") ? "已自动识别 Clash Socket" : `已自动识别 ${api.replace("http://", "")}`,
       clashApiPh: "留空自动扫描 9090 / 9097 等常见端口",
@@ -338,7 +362,7 @@
       betaActivePill: "Active",
       betaNoteTitle: "Account Status",
       betaNoteSub: "Full cloud analysis enabled; signing out keeps local checks only",
-      toastBetaJoined: "Signed in — Beta access unlocked",
+      toastBetaJoined: "Signed in",
       aboutVersion: "Version v1.3.0",
       aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
       aboutAuthor: "Author GitHub",
@@ -348,18 +372,42 @@
       aboutAccount: "Signed-in Email",
       logoutBtn: "Sign Out",
       toastLoggedOut: "Signed out",
-      authTitle: "Sign In for Beta Channel",
-      authSub: "Without an account you get local checks only (exit IP, AI reachability, UDP / IPv6 leaks). Sign in to unlock the IP purity score, DNS leak and blacklist checks.",
+      authTitle: "Sign in to LumaIP",
+      authSub: "Sign in to sync your profile and unlock the full cloud analysis (IP purity, DNS leak and blacklist checks).",
       authTabReg: "Register",
       authTabLogin: "Sign In",
+      authAccountLbl: "Username or email",
       authEmailLbl: "Email",
       authPassLbl: "Password",
       authPassPh: "At least 6 characters",
-      authNickLbl: "Nickname (Optional)",
-      authNickPh: "Optional display name",
-      authSubmitReg: "Register & Join Beta",
-      authSubmitLogin: "Sign In & Join Beta",
+      authNickLbl: "Username",
+      authNickPh: "Defaults to your email name",
+      authSubmitReg: "Create account",
+      authSubmitLogin: "Sign In",
       authWorking: "Verifying...",
+      acctTitle: "Account",
+      acctBack: "‹ Back",
+      pfHeadInfo: "Profile",
+      pfNick: "Username",
+      pfEmail: "Email",
+      pfEmailPh: "Add your email",
+      pfTags: "Favourite AI",
+      pfTagsMeta: (n) => (n ? `${n} selected · display only` : "Tap to select · display only"),
+      pfSave: "Save profile",
+      pfSaving: "Saving...",
+      pfSaved: "Profile saved and synced",
+      pfSignedIn: "Signed in",
+      pfLocalOnly: "This device",
+      pwHead: "Password",
+      pwOld: "Current password",
+      pwNew: "New password",
+      pwNewPh: "At least 6 characters",
+      pwConfirm: "Confirm new password",
+      pwSave: "Change password",
+      pwSaving: "Changing...",
+      pwMismatch: "The new passwords do not match",
+      pwChanged: "Password changed",
+      authNeedAccount: "Please enter your username or email",
       clashAutoHint: "Auto-detect enabled",
       clashFoundHint: (api) => api.startsWith("pipe://") ? "Detected Clash Pipe" : api.startsWith("unix://") ? "Detected Clash Socket" : `Detected ${api.replace("http://", "")}`,
       clashApiPh: "Auto-scans 9090 / 9097 etc. if blank",
@@ -525,7 +573,7 @@
     auth_token: "",
     user_email: "",
   };
-  let authMode = "register";
+  let authMode = "login";
   let lastReport = null;
   let lastGuard = null;
   let latestUpdateInfo = null;
@@ -612,6 +660,23 @@
     setText("#lbl-auth-email", d.authEmailLbl);
     setText("#lbl-auth-pass", d.authPassLbl);
     setText("#lbl-auth-nick", d.authNickLbl);
+    setText("#lbl-auth-account", d.authAccountLbl);
+    setText("#acct-title", d.acctTitle);
+    setText("#btn-account-back", d.acctBack);
+    setText("#pf-head-info", d.pfHeadInfo);
+    setText("#lbl-pf-nick", d.pfNick);
+    setText("#lbl-pf-email", d.pfEmail);
+    setText("#lbl-pf-tags", d.pfTags);
+    setText("#btn-pf-save", d.pfSave);
+    setText("#pf-head-pw", d.pwHead);
+    setText("#lbl-pw-old", d.pwOld);
+    setText("#lbl-pw-new", d.pwNew);
+    setText("#lbl-pw-confirm", d.pwConfirm);
+    setText("#btn-pw-save", d.pwSave);
+    if ($("pf-email")) $("pf-email").placeholder = d.pfEmailPh;
+    if ($("pw-new")) $("pw-new").placeholder = d.pwNewPh;
+    renderAiTags();
+    setAuthMode(authMode);
     if ($("auth-password")) $("auth-password").placeholder = d.authPassPh;
     if ($("auth-nickname")) $("auth-nickname").placeholder = d.authNickPh;
     if ($("btn-auth-submit")) $("btn-auth-submit").textContent = authMode === "login" ? d.authSubmitLogin : d.authSubmitReg;
@@ -1148,10 +1213,19 @@
 
   function openAccountPane() {
     $("main-view").classList.add("hidden");
-    $("settings-view").classList.remove("hidden");
-    $("btn-settings")?.classList.add("is-active");
-    fillSettingsForm();
-    switchSettingsPane("account", false);
+    $("settings-view").classList.add("hidden");
+    $("btn-settings")?.classList.remove("is-active");
+    $("account-view").classList.remove("hidden");
+    $("btn-account")?.classList.add("is-open");
+    updateAuthGate();
+    if (settings.auth_token) loadProfile();
+    else requestAnimationFrame(() => { updateSegThumb("seg-auth-mode", true); $("auth-account")?.focus(); });
+  }
+
+  function closeAccountPane() {
+    $("account-view").classList.add("hidden");
+    $("main-view").classList.remove("hidden");
+    $("btn-account")?.classList.remove("is-open");
   }
 
   function updateSegThumb(containerId, instant = false) {
@@ -1364,13 +1438,117 @@
     }
   }
 
+  // Login: "username or email" + password. Register: username + email + password.
   function setAuthMode(mode) {
-    authMode = mode === "login" ? "login" : "register";
+    authMode = mode === "register" ? "register" : "login";
     setSegValue("seg-auth-mode", authMode);
-    $("auth-nick-wrap")?.classList.toggle("hidden", authMode === "login");
+    const reg = authMode === "register";
+    $("auth-account-wrap")?.classList.toggle("hidden", reg);
+    $("auth-nick-wrap")?.classList.toggle("hidden", !reg);
+    $("auth-email-wrap")?.classList.toggle("hidden", !reg);
+    if ($("auth-password")) $("auth-password").autocomplete = reg ? "new-password" : "current-password";
     $("auth-error")?.classList.add("hidden");
     const d = t();
-    if ($("btn-auth-submit")) $("btn-auth-submit").textContent = authMode === "login" ? d.authSubmitLogin : d.authSubmitReg;
+    if ($("btn-auth-submit")) $("btn-auth-submit").textContent = reg ? d.authSubmitReg : d.authSubmitLogin;
+  }
+
+  // ---- Profile ----------------------------------------------------------------
+  // Favourite AI vendors (display only). Bundled logos where we have them, monograms otherwise.
+  const AI_VENDORS = [
+    { id: "claude", name: "Claude", icon: "./assets/claude.svg" },
+    { id: "openai", name: "ChatGPT", icon: "./assets/openai.svg" },
+    { id: "gemini", name: "Gemini", icon: "./assets/gemini.svg" },
+    { id: "grok", name: "Grok", icon: "./assets/grok.svg" },
+    { id: "openrouter", name: "OpenRouter", icon: "./assets/openrouter.svg" },
+    { id: "deepseek", name: "DeepSeek", mono: "DS", color: "#4D6BFE" },
+    { id: "qwen", name: "通义千问", nameEn: "Qwen", mono: "Q", color: "#615CED" },
+    { id: "kimi", name: "Kimi", mono: "K", color: "#1F1F1F" },
+    { id: "doubao", name: "豆包", nameEn: "Doubao", mono: "豆", color: "#3C7BFF" },
+    { id: "glm", name: "智谱清言", nameEn: "GLM", mono: "智", color: "#3859FF" },
+    { id: "ernie", name: "文心一言", nameEn: "ERNIE", mono: "文", color: "#2468F2" },
+    { id: "copilot", name: "Copilot", mono: "Co", color: "#0B7BD4" },
+    { id: "perplexity", name: "Perplexity", mono: "P", color: "#1F8A8A" },
+    { id: "mistral", name: "Mistral", mono: "M", color: "#FA520F" },
+    { id: "llama", name: "Llama", mono: "L", color: "#0866FF" },
+  ];
+  let selectedTags = new Set();
+  let profileSynced = true; // last known server-sync state, kept across re-renders
+
+  function renderAiTags() {
+    const grid = $("pf-tags");
+    if (!grid) return;
+    const en = settings.language === "en";
+    grid.innerHTML = AI_VENDORS.map((v) => {
+      const on = selectedTags.has(v.id);
+      const label = escapeHtml(en && v.nameEn ? v.nameEn : v.name);
+      const ic = v.icon
+        ? `<span class="ai-tag-ic"><img src="${v.icon}" alt="" /></span>`
+        : `<span class="ai-tag-ic is-mono" style="background:${v.color}">${escapeHtml(v.mono)}</span>`;
+      return `<button type="button" class="ai-tag${on ? " is-on" : ""}" data-tag="${v.id}" aria-pressed="${on}">${ic}<span>${label}</span></button>`;
+    }).join("");
+    if ($("pf-tags-meta")) $("pf-tags-meta").textContent = t().pfTagsMeta(selectedTags.size);
+  }
+
+  // Deterministic avatar hue from the account name, so each user keeps the same colour.
+  function avatarHue(seed) {
+    let h = 0;
+    for (const ch of String(seed || "")) h = (h * 31 + ch.codePointAt(0)) % 360;
+    return h;
+  }
+
+  function displayName() {
+    return (settings.nickname || "").trim() || (settings.user_email || "").split("@")[0] || "LumaIP";
+  }
+
+  function fillProfile(p, synced) {
+    const d = t();
+    if (p) {
+      settings.nickname = p.nickname || "";
+      settings.user_email = p.email || "";
+      settings.ai_tags = p.ai_tags || [];
+    }
+    const name = displayName();
+    const av = $("pf-avatar");
+    if (av) {
+      av.textContent = Array.from(name)[0] || "?";
+      av.style.setProperty("--av-hue", avatarHue(settings.user_email || name));
+    }
+    if ($("pf-name")) $("pf-name").textContent = name;
+    if ($("about-user-email")) $("about-user-email").textContent = settings.user_email || "--";
+    if ($("pf-nickname")) $("pf-nickname").value = settings.nickname || "";
+    if ($("pf-email")) $("pf-email").value = settings.user_email || "";
+    if (typeof synced === "boolean") profileSynced = synced;
+    const pill = $("pf-sync-pill");
+    if (pill) {
+      pill.textContent = profileSynced ? d.pfSignedIn : d.pfLocalOnly;
+      pill.className = `pill ${profileSynced ? "is-good" : "is-idle"}`;
+    }
+    selectedTags = new Set(settings.ai_tags || []);
+    renderAiTags();
+  }
+
+  async function loadProfile() {
+    fillProfile(null);
+    try {
+      const p = await goApp()?.GetProfile();
+      if (p) {
+        fillProfile(p, p.synced);
+        if (p.notice) showToast(p.notice);
+      }
+    } catch (err) {
+      // 401 clears the session on the Go side: fall back to the sign-in form.
+      const s = await goApp()?.GetSettings();
+      if (s) settings = s;
+      updateAuthGate();
+      showToast(String(err || "Error"));
+    }
+  }
+
+  function setFormError(id, msg) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = msg || "";
+    el.classList.toggle("hidden", !msg);
   }
 
   function updateAuthGate() {
@@ -1379,16 +1557,16 @@
     const acc = $("btn-account");
     if (acc) {
       acc.classList.toggle("is-authed", authed);
-      const initial = (settings.user_email || "?").trim().charAt(0).toUpperCase();
+      const initial = (Array.from(displayName())[0] || "?").toUpperCase();
       $("account-btn-label").textContent = authed ? initial : d.accountLogin;
       acc.title = authed ? d.accountTipAuthed(settings.user_email || "") : d.accountTip;
     }
     $("score-pop-login")?.classList.toggle("hidden", authed);
     if ($("score-pop-login-text")) $("score-pop-login-text").textContent = d.scorePopLogin;
     if ($("btn-score-login")) $("btn-score-login").textContent = d.localCtaLogin;
-    if ($("about-user-email")) $("about-user-email").textContent = settings.user_email || "--";
     $("account-guest")?.classList.toggle("hidden", authed);
     $("account-logged")?.classList.toggle("hidden", !authed);
+    if (authed) fillProfile(null);
     if (!authed) {
       requestAnimationFrame(() => updateSegThumb("seg-auth-mode", true));
     }
@@ -1403,6 +1581,7 @@
 
     $("auth-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const account = $("auth-account")?.value.trim() || "";
       const email = $("auth-email")?.value.trim() || "";
       const pass = $("auth-password")?.value || "";
       const nick = $("auth-nickname")?.value.trim() || "";
@@ -1415,11 +1594,13 @@
       }
       try {
         const saved = authMode === "login"
-          ? await goApp()?.AuthLogin(email, pass)
+          ? await goApp()?.AuthLogin(account, pass)
           : await goApp()?.AuthRegister(email, pass, nick);
         if (saved && saved.auth_token) {
           settings = saved;
+          if ($("auth-password")) $("auth-password").value = "";
           updateAuthGate();
+          loadProfile();
           showToast(t().toastBetaJoined);
         }
       } catch (err) {
@@ -1442,6 +1623,9 @@
         settings.auth_token = "";
         settings.user_email = "";
       }
+      ["pw-old", "pw-new", "pw-confirm"].forEach((id) => { if ($(id)) $(id).value = ""; });
+      setFormError("pf-error", "");
+      setFormError("pw-error", "");
       updateAuthGate();
       showToast(t().toastLoggedOut);
     });
@@ -1548,10 +1732,69 @@
       openAccountPane();
     });
     $("btn-account")?.addEventListener("click", () => {
-      const inAccount = !$("settings-view").classList.contains("hidden") &&
-        document.querySelector(".snav-btn.active")?.dataset.spane === "account";
-      if (inAccount) $("btn-settings")?.click(); // second click returns to the dashboard
+      if (!$("account-view").classList.contains("hidden")) closeAccountPane(); // second click returns
       else openAccountPane();
+    });
+    $("btn-account-back")?.addEventListener("click", closeAccountPane);
+
+    $("pf-tags")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".ai-tag");
+      if (!btn) return;
+      const id = btn.dataset.tag;
+      if (selectedTags.has(id)) selectedTags.delete(id);
+      else selectedTags.add(id);
+      renderAiTags();
+    });
+
+    $("btn-pf-save")?.addEventListener("click", async () => {
+      const d = t();
+      const btn = $("btn-pf-save");
+      setFormError("pf-error", "");
+      btn.disabled = true;
+      btn.textContent = d.pfSaving;
+      try {
+        const p = await goApp()?.UpdateProfile(
+          $("pf-nickname")?.value.trim() || "",
+          $("pf-email")?.value.trim() || "",
+          Array.from(selectedTags)
+        );
+        fillProfile(p, p?.synced);
+        updateAuthGate();
+        showToast(p?.notice || d.pfSaved);
+      } catch (err) {
+        setFormError("pf-error", String(err || "Error"));
+        const s = await goApp()?.GetSettings();
+        if (s && !s.auth_token) { settings = s; updateAuthGate(); }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t().pfSave;
+      }
+    });
+
+    $("btn-pw-save")?.addEventListener("click", async () => {
+      const d = t();
+      const oldPw = $("pw-old")?.value || "";
+      const newPw = $("pw-new")?.value || "";
+      if (newPw !== ($("pw-confirm")?.value || "")) {
+        setFormError("pw-error", d.pwMismatch);
+        return;
+      }
+      const btn = $("btn-pw-save");
+      setFormError("pw-error", "");
+      btn.disabled = true;
+      btn.textContent = d.pwSaving;
+      try {
+        await goApp()?.ChangePassword(oldPw, newPw);
+        ["pw-old", "pw-new", "pw-confirm"].forEach((id) => { if ($(id)) $(id).value = ""; });
+        showToast(d.pwChanged);
+      } catch (err) {
+        setFormError("pw-error", String(err || "Error"));
+        const s = await goApp()?.GetSettings();
+        if (s && !s.auth_token) { settings = s; updateAuthGate(); }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t().pwSave;
+      }
     });
     $("row-dns")?.addEventListener("click", () => {
       $("dns-detail-row")?.classList.toggle("hidden");
@@ -1596,6 +1839,8 @@
     });
 
     $("btn-settings")?.addEventListener("click", () => {
+      $("account-view")?.classList.add("hidden");
+      $("btn-account")?.classList.remove("is-open");
       const inSettings = !$("settings-view").classList.contains("hidden");
       if (inSettings) {
         $("settings-view").classList.add("hidden");

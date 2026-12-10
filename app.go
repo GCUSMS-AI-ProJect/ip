@@ -1,12 +1,10 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	goruntime "runtime"
@@ -485,105 +483,6 @@ func (a *App) KillConnectionsNow() error {
 	api, sec := a.effectiveClash(cfg)
 	ctrl := clash.New(api, sec)
 	return ctrl.CloseAllConnections()
-}
-
-func (a *App) doAuthRequest(endpoint string, bodyMap map[string]string) (config.Settings, error) {
-	cfg := a.cfgStore.Get()
-	base := strings.TrimRight(cfg.BackendURL, "/")
-	if base == "" {
-		base = "https://ip.workstudioai.top"
-	}
-	raw, _ := json.Marshal(bodyMap)
-	pStatus := proxy.Detect(cfg.ClashAPI, cfg.ClashSecret)
-	clients := []*http.Client{
-		proxy.BuildHTTPClient(pStatus, 6*time.Second),
-		{Timeout: 6 * time.Second},
-	}
-
-	var resp *http.Response
-	var reqErr error
-	for _, c := range clients {
-		req, err := http.NewRequest("POST", base+endpoint, bytes.NewReader(raw))
-		if err != nil {
-			reqErr = err
-			continue
-		}
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("User-Agent", "LumaIP/1.0")
-		resp, reqErr = c.Do(req)
-		if reqErr == nil && resp != nil {
-			break
-		}
-	}
-	if reqErr != nil || resp == nil {
-		return cfg, errors.New("无法连接服务器，请检查网络后重试")
-	}
-	defer resp.Body.Close()
-
-	respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
-	var parsed struct {
-		Token  string `json:"token"`
-		Detail string `json:"detail"`
-		User   struct {
-			Email string `json:"email"`
-		} `json:"user"`
-	}
-	_ = json.Unmarshal(respBytes, &parsed)
-
-	if resp.StatusCode != 200 || parsed.Token == "" {
-		if parsed.Detail != "" {
-			return cfg, errors.New(parsed.Detail)
-		}
-		return cfg, fmt.Errorf("认证失败 (HTTP %d)", resp.StatusCode)
-	}
-
-	cfg.AuthToken = parsed.Token
-	cfg.UserEmail = parsed.User.Email
-	if cfg.UserEmail == "" {
-		cfg.UserEmail = strings.TrimSpace(bodyMap["email"])
-	}
-	saved, err := a.SaveSettings(cfg)
-	if err != nil {
-		return cfg, err
-	}
-	go a.SyncNow()
-	return saved, nil
-}
-
-func (a *App) AuthRegister(email, password, nickname string) (config.Settings, error) {
-	email = strings.TrimSpace(email)
-	if !strings.Contains(email, "@") || !strings.Contains(email, ".") {
-		return a.cfgStore.Get(), errors.New("请输入有效的邮箱地址")
-	}
-	if len(password) < 6 {
-		return a.cfgStore.Get(), errors.New("密码长度至少 6 位")
-	}
-	return a.doAuthRequest("/api/auth/register", map[string]string{
-		"email":    email,
-		"password": password,
-		"nickname": strings.TrimSpace(nickname),
-	})
-}
-
-func (a *App) AuthLogin(email, password string) (config.Settings, error) {
-	email = strings.TrimSpace(email)
-	if !strings.Contains(email, "@") {
-		return a.cfgStore.Get(), errors.New("请输入有效的邮箱地址")
-	}
-	if password == "" {
-		return a.cfgStore.Get(), errors.New("请输入登录密码")
-	}
-	return a.doAuthRequest("/api/auth/login", map[string]string{
-		"email":    email,
-		"password": password,
-	})
-}
-
-func (a *App) AuthLogout() (config.Settings, error) {
-	cfg := a.cfgStore.Get()
-	cfg.AuthToken = ""
-	cfg.UserEmail = ""
-	return a.SaveSettings(cfg)
 }
 
 func (a *App) SyncNow() probes.AuditReport {
