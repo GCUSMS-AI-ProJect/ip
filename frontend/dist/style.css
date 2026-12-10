@@ -2194,3 +2194,160 @@ html, body {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
+
+/* ================================================================
+   Account entry in the topbar (always visible)
+   ================================================================ */
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  margin-right: 2px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.12);
+  color: var(--blue);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s var(--spring), background 0.16s ease;
+}
+.account-btn svg { width: 12px; height: 12px; }
+.account-btn:hover { background: rgba(10, 132, 255, 0.2); }
+.account-btn:active { transform: scale(0.93); }
+/* Signed in: neutral avatar chip with the account initial */
+.account-btn.is-authed {
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+  background: var(--blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.account-btn.is-authed svg { display: none; }
+
+/* ================================================================
+   Live sync feedback: status dot, sliding line, scanning score ring
+   ================================================================ */
+.brand-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.sync-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+  transition: background 0.3s ease;
+}
+.sync-dot.is-good { background: var(--green); }
+.sync-dot.is-local { background: var(--blue); }
+.sync-dot.is-bad { background: var(--red); }
+.is-syncing .sync-dot {
+  background: var(--blue);
+  animation: syncPing 1.2s ease-out infinite;
+}
+@keyframes syncPing {
+  0% { box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.55); }
+  100% { box-shadow: 0 0 0 6px rgba(10, 132, 255, 0); }
+}
+.sync-text.is-step {
+  animation: stepIn 0.32s var(--spring);
+}
+@keyframes stepIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.topbar { position: relative; }
+.sync-line {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.sync-line span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(10, 132, 255, 0), var(--blue), rgba(10, 132, 255, 0));
+  left: -38%;
+}
+.is-syncing .sync-line { opacity: 1; }
+.is-syncing .sync-line span { animation: syncSlide 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes syncSlide {
+  from { left: -38%; }
+  to { left: 100%; }
+}
+
+/* Score orb: a blue arc orbits the ring and the orb breathes while checking. */
+.orb-scan {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 26 118.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.3s ease;
+}
+.is-syncing .orb-scan {
+  opacity: 0.9;
+  animation: spin 1.1s linear infinite;
+}
+.is-syncing .score-orb {
+  animation: orbBreath 1.6s ease-in-out infinite;
+}
+@keyframes orbBreath {
+  0%, 100% { box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 4px 14px var(--orb-glow, rgba(0, 0, 0, 0.12)); }
+  50% { box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 4px 22px rgba(10, 132, 255, 0.35); }
+}
+/* Not-yet-measured items shimmer instead of sitting as dead gray dots. */
+.is-syncing .dot.is-idle { animation: idlePulse 1.2s ease-in-out infinite; }
+@keyframes idlePulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.8; }
+}
+
+/* Score popover: sign-in row when signed out */
+.score-pop-login {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+.score-pop-login span { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-syncing .sync-dot,
+  .is-syncing .sync-line span,
+  .is-syncing .orb-scan,
+  .is-syncing .score-orb,
+  .is-syncing .dot.is-idle,
+  .sync-text.is-step { animation: none; }
+}

@@ -9,6 +9,11 @@
     zh: {
       syncing: "正在同步网络状态...",
       syncingShort: "正在同步检测...",
+      syncSteps: ["正在测速 AI 节点…", "正在检查 DNS 解析…", "正在检查 UDP / IPv6…", "正在获取云端研判…"],
+      accountLogin: "登录",
+      accountTip: "登录 / 注册",
+      accountTipAuthed: (e) => `已登录：${e}`,
+      scorePopLogin: "登录后查看完整评分明细",
       guardLive: "实时守护中",
       checkErr: "检测异常",
       checkedIn: (x) => `检测耗时 ${x}`,
@@ -82,7 +87,7 @@
       navNetwork: "连接",
       navSupport: "喝咖啡",
       navAbout: "关于",
-      navAccount: "内测",
+      navAccount: "账号",
       betaBadge: "内测通道",
       betaActiveTitle: "已加入内测优化版",
       betaActivePill: "已激活",
@@ -249,6 +254,11 @@
     en: {
       syncing: "Syncing network status...",
       syncingShort: "Syncing...",
+      syncSteps: ["Testing AI endpoints…", "Checking DNS…", "Checking UDP / IPv6…", "Fetching cloud analysis…"],
+      accountLogin: "Sign in",
+      accountTip: "Sign in / Register",
+      accountTipAuthed: (e) => `Signed in: ${e}`,
+      scorePopLogin: "Sign in for the full score breakdown",
       guardLive: "Live Guard",
       checkErr: "Check Error",
       checkedIn: (x) => `checked in ${x}`,
@@ -322,7 +332,7 @@
       navNetwork: "Proxy",
       navSupport: "Coffee",
       navAbout: "About",
-      navAccount: "Beta",
+      navAccount: "Account",
       betaBadge: "Beta Access",
       betaActiveTitle: "Beta Channel Active",
       betaActivePill: "Active",
@@ -678,6 +688,7 @@
     thBtns.forEach((b, i) => { if (thLabels[i]) b.textContent = thLabels[i]; });
 
     if (lastReport) renderReport(lastReport);
+    updateAuthGate(); // account pill / popover login text follow the language
     if (lastGuard) renderGuardStatus(lastGuard);
     setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
     requestAnimationFrame(() => {
@@ -711,11 +722,31 @@
     document.documentElement.setAttribute("data-theme", theme || "system");
   }
 
+  // Live feedback while a check runs: the shell gets .is-syncing (sliding line, scanning orb ring,
+  // pulsing status dot — all CSS), and the subtitle cycles through what is being checked.
+  // All probes run in parallel, so every step shown is genuinely in flight.
+  let syncStepTimer = null;
+  let syncStepIdx = 0;
   function setSpinning(on) {
     const btn = $("btn-sync");
     const sub = $("sync-status");
-    if (btn) btn.classList.toggle("is-spinning", Boolean(on));
-    if (sub && on) sub.textContent = t().syncingShort;
+    on = Boolean(on);
+    if (btn) btn.classList.toggle("is-spinning", on);
+    $("shell")?.classList.toggle("is-syncing", on);
+    clearInterval(syncStepTimer);
+    syncStepTimer = null;
+    if (!on || !sub) return;
+    const showStep = () => {
+      const steps = t().syncSteps;
+      sub.textContent = steps[syncStepIdx % steps.length];
+      syncStepIdx += 1;
+      sub.classList.remove("is-step");
+      void sub.offsetWidth; // restart the enter animation
+      sub.classList.add("is-step");
+    };
+    syncStepIdx = 0;
+    showStep();
+    syncStepTimer = setInterval(showStep, 900);
   }
 
   function setPill(id, text, cls) {
@@ -847,6 +878,8 @@
     if (r.synced_at) {
       const took = d.checkedIn(formatDuration(r.duration_ms));
       if (sub) sub.textContent = !r.ok ? `${d.checkErr} · ${took}` : `${local ? d.localSub : d.guardLive} · ${took}`;
+      const dot = $("sync-dot");
+      if (dot) dot.className = `sync-dot ${!r.ok ? "is-bad" : local ? "is-local" : "is-good"}`;
       if (footer) footer.textContent = `${d.syncedAt} ${r.synced_at}`;
     }
     renderLocalNotice(r, d);
@@ -1314,6 +1347,17 @@
 
   function updateAuthGate() {
     const authed = Boolean(settings.auth_token);
+    const d = t();
+    const acc = $("btn-account");
+    if (acc) {
+      acc.classList.toggle("is-authed", authed);
+      const initial = (settings.user_email || "?").trim().charAt(0).toUpperCase();
+      $("account-btn-label").textContent = authed ? initial : d.accountLogin;
+      acc.title = authed ? d.accountTipAuthed(settings.user_email || "") : d.accountTip;
+    }
+    $("score-pop-login")?.classList.toggle("hidden", authed);
+    if ($("score-pop-login-text")) $("score-pop-login-text").textContent = d.scorePopLogin;
+    if ($("btn-score-login")) $("btn-score-login").textContent = d.localCtaLogin;
     if ($("about-user-email")) $("about-user-email").textContent = settings.user_email || "--";
     $("account-guest")?.classList.toggle("hidden", authed);
     $("account-logged")?.classList.toggle("hidden", !authed);
@@ -1469,6 +1513,17 @@
     $("score-orb")?.addEventListener("click", (e) => {
       e.stopPropagation();
       scorePop?.classList.toggle("hidden");
+    });
+    $("btn-score-login")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      scorePop?.classList.add("hidden");
+      openAccountPane();
+    });
+    $("btn-account")?.addEventListener("click", () => {
+      const inAccount = !$("settings-view").classList.contains("hidden") &&
+        document.querySelector(".snav-btn.active")?.dataset.spane === "account";
+      if (inAccount) $("btn-settings")?.click(); // second click returns to the dashboard
+      else openAccountPane();
     });
     $("row-dns")?.addEventListener("click", () => {
       $("dns-detail-row")?.classList.toggle("hidden");
@@ -1895,6 +1950,9 @@
       updateAuthGate();
       const prev = await goApp()?.GetLastReport();
       if (prev && (prev.ok || prev.error)) renderReport(prev);
+      // A finished report means the startup check is done (its "syncing" events may have fired
+      // before this page subscribed); otherwise keep the live indicator running until it ends.
+      setSpinning(!(prev && (prev.ok || prev.error)));
       const gs = await goApp()?.GetGuardStatus();
       if (gs) renderGuardStatus(gs);
     } catch (_) {
