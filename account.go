@@ -62,10 +62,10 @@ type apiResponse struct {
 var errEndpointMissing = errors.New("endpoint not available")
 
 func (a *App) tr(zh, en string) string {
-	if a.cfgStore.Get().Language == "en" {
-		return en
+	if config.UsesChinese(a.cfgStore.Get().Language) {
+		return zh
 	}
-	return zh
+	return en
 }
 
 // apiCall sends a JSON request to the backend (through the proxy first, then direct, like the

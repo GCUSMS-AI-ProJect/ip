@@ -514,7 +514,7 @@ func (a *App) SyncNow() probes.AuditReport {
 	guardSt, needResync := a.guardEng.Evaluate(cfg, report)
 
 	// Update native tray icon color & tooltip
-	en := cfg.Language == "en"
+	en := !config.UsesChinese(cfg.Language)
 	if report.OK {
 		cc, _ := report.Geo["country_code"].(string)
 		grade := report.Grade

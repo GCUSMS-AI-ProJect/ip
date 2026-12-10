@@ -14,7 +14,7 @@ type Settings struct {
 	NotifyOnRisk    bool     `json:"notify_on_risk"`
 	MaskIP          bool     `json:"mask_ip"`
 	Theme           string   `json:"theme"`          // "system" | "light" | "dark"
-	Language        string   `json:"language"`       // "zh" | "en"
+	Language        string   `json:"language"`       // "zh" | "zh-TW" | "en" | "ja" | "ko"
 	WindowOpacity   int      `json:"window_opacity"` // panel opacity %, 30-100 (slider)
 	ClashAPI        string   `json:"clash_api"`
 	ClashSecret     string   `json:"clash_secret"`
@@ -112,6 +112,8 @@ func (s *Store) load() {
 			cfg.MinHealthScore = 65
 		}
 		cfg.WindowOpacity = normOpacity(cfg.WindowOpacity)
+		cfg.Language = NormLanguage(cfg.Language)
+		cfg.Language = NormLanguage(cfg.Language)
 		if cfg.AllowedRegions == nil {
 			cfg.AllowedRegions = []string{}
 		}
@@ -164,4 +166,19 @@ func normOpacity(v int) int {
 		return 100
 	}
 	return v
+}
+
+// NormLanguage keeps the UI language on a supported code; anything else falls back to "zh".
+func NormLanguage(lang string) string {
+	switch lang {
+	case "zh", "zh-TW", "en", "ja", "ko":
+		return lang
+	}
+	return "zh"
+}
+
+// UsesChinese reports whether Go-side texts (notifications, guard messages) should be Chinese.
+// Those texts exist in Chinese and English only; Japanese and Korean users get English.
+func UsesChinese(lang string) bool {
+	return lang == "zh" || lang == "zh-TW"
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -16,8 +17,10 @@ import (
 )
 
 type EndpointProbe struct {
-	OK        bool  `json:"ok"`
-	LatencyMs int64 `json:"latency_ms"`
+	OK        bool   `json:"ok"`
+	LatencyMs int64  `json:"latency_ms"`
+	Attempts  int    `json:"attempts,omitempty"` // 2 = the first try failed and was retried
+	Reason    string `json:"reason,omitempty"`   // why it failed: timeout | refused | reset | dns | tls | http_5xx | error
 }
 
 type AuditReport struct {
@@ -80,20 +83,62 @@ func parseTrace(body string) (ip, loc string) {
 	return ip, loc
 }
 
+// probeReachable checks that a site answers through the current route: a HEAD for its favicon,
+// any HTTP status below 500 counts. A fast failure (dropped or refused connection) is weak
+// evidence, so it is retried once on a fresh connection. A timeout is not retried: waiting the
+// full budget (aiProbeTimeout) with no answer is already strong evidence.
 func probeReachable(client *http.Client, url string) EndpointProbe {
+	p := probeOnce(client, url)
+	if p.OK || p.Reason == "timeout" {
+		p.Attempts = 1
+		return p
+	}
+	time.Sleep(400 * time.Millisecond)
+	p = probeOnce(client, url)
+	p.Attempts = 2
+	return p
+}
+
+// aiProbeTimeout is how long one AI reachability request may take before it counts as a timeout.
+const aiProbeTimeout = 8 * time.Second
+
+func probeOnce(client *http.Client, url string) EndpointProbe {
 	t0 := time.Now()
 	req, err := http.NewRequest("HEAD", url, nil)
 	if err != nil {
-		return EndpointProbe{OK: false, LatencyMs: 0}
+		return EndpointProbe{Reason: "error"}
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 LumaIP/1.0")
 	resp, err := client.Do(req)
 	ms := time.Since(t0).Milliseconds()
 	if err != nil {
-		return EndpointProbe{OK: false, LatencyMs: ms}
+		return EndpointProbe{LatencyMs: ms, Reason: failReason(err)}
 	}
 	resp.Body.Close()
-	return EndpointProbe{OK: resp.StatusCode > 0 && resp.StatusCode < 500, LatencyMs: ms}
+	if resp.StatusCode >= 500 {
+		return EndpointProbe{LatencyMs: ms, Reason: "http_5xx"}
+	}
+	return EndpointProbe{OK: true, LatencyMs: ms}
+}
+
+// failReason buckets a transport error so the UI can say why a site was unreachable.
+func failReason(err error) string {
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return "timeout"
+	}
+	s := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(s, "no such host"), strings.Contains(s, "lookup "):
+		return "dns"
+	case strings.Contains(s, "refused"):
+		return "refused"
+	case strings.Contains(s, "reset"), strings.Contains(s, "eof"), strings.Contains(s, "broken pipe"):
+		return "reset"
+	case strings.Contains(s, "tls"), strings.Contains(s, "certificate"):
+		return "tls"
+	}
+	return "error"
 }
 
 func fetchEdnsIP(client *http.Client) string {
@@ -229,16 +274,19 @@ const (
 
 // msg picks the zh/en variant for user-facing text produced on the Go side.
 func msg(lang, zh, en string) string {
-	if lang == "en" {
-		return en
+	if lang == "zh" || lang == "zh-TW" {
+		return zh
 	}
-	return zh
+	return en
 }
 
 // RunFullAudit executes all local native probes concurrently and posts to LumaIP /v1/client/audit.
 func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) AuditReport {
 	t0 := time.Now()
 	client := proxy.BuildHTTPClient(pStatus, 4500*time.Millisecond)
+	// AI reachability gets a longer budget: through a busy node a single HEAD can take 5-8s,
+	// and calling that "unreachable" made the result flip between checks.
+	aiClient := proxy.BuildHTTPClient(pStatus, aiProbeTimeout)
 
 	var (
 		cfIP, cfLoc, claudeIP, gptIP, grokIP, orIP, domIP string
@@ -257,11 +305,11 @@ func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) Audi
 	go func() { defer wg.Done(); grokIP = fetchTraceIP(client, "https://grok.com/cdn-cgi/trace") }()
 	go func() { defer wg.Done(); orIP = fetchTraceIP(client, "https://openrouter.ai/cdn-cgi/trace") }()
 	go func() { defer wg.Done(); domIP = fetchDomesticIP() }()
-	go func() { defer wg.Done(); pClaude = probeReachable(client, "https://claude.ai/favicon.ico") }()
-	go func() { defer wg.Done(); pGpt = probeReachable(client, "https://chatgpt.com/favicon.ico") }()
-	go func() { defer wg.Done(); pGemini = probeReachable(client, "https://gemini.google.com/favicon.ico") }()
-	go func() { defer wg.Done(); pGrok = probeReachable(client, "https://grok.com/favicon.ico") }()
-	go func() { defer wg.Done(); pOr = probeReachable(client, "https://openrouter.ai/favicon.ico") }()
+	go func() { defer wg.Done(); pClaude = probeReachable(aiClient, "https://claude.ai/favicon.ico") }()
+	go func() { defer wg.Done(); pGpt = probeReachable(aiClient, "https://chatgpt.com/favicon.ico") }()
+	go func() { defer wg.Done(); pGemini = probeReachable(aiClient, "https://gemini.google.com/favicon.ico") }()
+	go func() { defer wg.Done(); pGrok = probeReachable(aiClient, "https://grok.com/favicon.ico") }()
+	go func() { defer wg.Done(); pOr = probeReachable(aiClient, "https://openrouter.ai/favicon.ico") }()
 	go func() { defer wg.Done(); dnsIP1 = fetchEdnsIP(client) }()
 	go func() { defer wg.Done(); dnsIP2 = fetchEdnsIP(client) }()
 	go func() {
@@ -278,9 +326,9 @@ func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) Audi
 	if loc := time.Local.String(); loc != "" && loc != "Local" {
 		tzName = loc
 	}
-	browserLang := "zh-CN"
-	if lang == "en" {
-		browserLang = "en-US"
+	browserLang := map[string]string{"zh": "zh-CN", "zh-TW": "zh-TW", "en": "en-US", "ja": "ja-JP", "ko": "ko-KR"}[lang]
+	if browserLang == "" {
+		browserLang = "zh-CN"
 	}
 
 	local := localInputs{
@@ -364,6 +412,7 @@ func RunFullAudit(backendURL, authToken, lang string, pStatus proxy.Status) Audi
 	}
 
 	report.Mode = ModeCloud
+	mergeProbeDetails(report.Platforms, local.probes)
 	report.DomesticIP = domIP
 	report.IPv6LeakIP = ipv6IP
 	report.IPv6Leaking = ipv6Leaking && ipv6IP != "" && ipv6IP != report.ExitIP
@@ -406,6 +455,7 @@ func buildLocalReport(in localInputs, pStatus proxy.Status, notice string, authR
 		if p.OK {
 			entry["latency_ms"] = p.LatencyMs
 		}
+		annotateProbe(entry, p)
 		if ip := in.exits[name]; ip != "" {
 			entry["exit_ip"] = ip
 		}
@@ -461,4 +511,24 @@ func firstNonEmpty(a, b string) string {
 		return strings.TrimSpace(a)
 	}
 	return strings.TrimSpace(b)
+}
+
+// annotateProbe adds how the reachability verdict was reached, so the UI can explain it.
+func annotateProbe(entry map[string]any, p EndpointProbe) {
+	if p.Attempts > 0 {
+		entry["attempts"] = p.Attempts
+	}
+	if !p.OK && p.Reason != "" {
+		entry["reason"] = p.Reason
+	}
+}
+
+// mergeProbeDetails copies the local probe details (retries, failure reason) into the
+// cloud report's platform entries; the backend only echoes reachable/latency.
+func mergeProbeDetails(platforms map[string]any, probes map[string]EndpointProbe) {
+	for name, p := range probes {
+		if entry, ok := platforms[name].(map[string]any); ok {
+			annotateProbe(entry, p)
+		}
+	}
 }

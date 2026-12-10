@@ -1,7 +1,11 @@
 package probes
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"prism-mini/internal/proxy"
 )
@@ -73,5 +77,31 @@ func TestBuildLocalReportNoNetwork(t *testing.T) {
 	r := buildLocalReport(in, proxy.Status{}, "", false, "en")
 	if r.OK || r.Error != "Network unavailable, waiting to recover" {
 		t.Fatalf("want a failed report with an English error, got ok=%v err=%q", r.OK, r.Error)
+	}
+}
+
+func TestProbeReachableRetriesOnce(t *testing.T) {
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			// Drop the first connection like a flaky proxy node would.
+			hj, _ := w.(http.Hijacker)
+			conn, _, _ := hj.Hijack()
+			conn.Close()
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	p := probeReachable(&http.Client{Timeout: 2 * time.Second}, srv.URL+"/favicon.ico")
+	if !p.OK || p.Attempts != 2 {
+		t.Fatalf("want reachable after one retry, got %+v", p)
+	}
+
+	srv.Close()
+	p = probeReachable(&http.Client{Timeout: 2 * time.Second}, srv.URL+"/favicon.ico")
+	if p.OK || p.Attempts != 2 || p.Reason == "" {
+		t.Fatalf("want unreachable with a reason after two tries, got %+v", p)
 	}
 }

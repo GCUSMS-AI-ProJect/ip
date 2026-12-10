@@ -113,7 +113,9 @@ func BuildHTTPClient(st Status, timeout time.Duration) *http.Client {
 			Timeout:   4 * time.Second,
 			KeepAlive: 15 * time.Second,
 		}).DialContext,
-		TLSHandshakeTimeout:   4 * time.Second,
+		// A slow node can need longer than 4s for the TLS handshake alone; never cut it
+		// shorter than the overall request budget.
+		TLSHandshakeTimeout:   max(4*time.Second, timeout),
 		ResponseHeaderTimeout: timeout,
 		DisableKeepAlives:     true,
 	}

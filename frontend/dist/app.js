@@ -155,7 +155,7 @@
       themeLight: "浅色",
       themeDark: "深色",
       langTitle: "界面语言",
-      langSub: "中英切换",
+      langSub: "切换界面语言",
       sec15: "15 秒",
       sec30: "30 秒",
       min1: "1 分钟",
@@ -277,6 +277,29 @@
       tipSwitch: "通过 Clash 自动切到另一条安全线路",
       tipKill: "马上断开当前所有代理连接，防止暴露真实位置",
       tipLang: "Switch to English",
+      tipHow: "检测原理",
+      howTitle: "检测原理",
+      howIntro: "所有检测都从你的电脑发起，经过你当前的代理线路，模拟网站看到的你。结果反映的是检测那一刻的线路状况。",
+      howItems: [
+        { t: "出口 IP 与归属地", d: "通过当前代理访问 Cloudflare 的 /cdn-cgi/trace，读取 Cloudflare 看到的 IP 和国家。这就是各网站看到的你。" },
+        { t: "AI 节点可用性", d: "经当前代理分别请求 Claude、ChatGPT、Gemini、Grok、OpenRouter 的网站图标（不登录、不调用接口）。返回任意非 5xx 状态即为可达。延迟是包含代理转发和 TLS 握手的完整往返，超过 800 ms 标为橙色。每次请求最多等 8 秒：等满仍无响应判为超时；连接被中断这类快速失败会换新连接重试一次，两次都失败才判为不可达。" },
+        { t: "为什么有时可达、有时不可达", d: "这项检测反映的是那一刻节点的状况。节点抖动、连接被掐断或高峰拥堵时，请求可能超时。所有站点同时不可达，通常是节点或网络的问题，而不是网站本身；连续多次不可达才值得换节点。" },
+        { t: "AI 分流一致性", d: "分别读取 claude.ai、chatgpt.com、grok.com、openrouter.ai 看到的出口 IP。不一致说明分流规则把它们送到了不同线路。" },
+        { t: "DNS 泄露", d: "经当前代理解析专用检测域名（edns.ip-api.com），查看实际发起查询的 DNS 服务器。服务器所在国家与出口不一致即视为泄露。" },
+        { t: "UDP / STUN 泄露", d: "向 Cloudflare 和 Google 的公共 STUN 服务器发送 UDP 请求（与 WebRTC 相同的方式）。返回的公网 IP 与出口 IP 不同，说明 UDP 流量绕过了代理。" },
+        { t: "IPv6 偷跑", d: "不经代理直接尝试 IPv6 连接。若本机的公网 IPv6 能直接上网，流量就可能绕开只代理 IPv4 的节点。" },
+        { t: "国内分流出口", d: "不经代理访问国内 IP 查询服务（myip.ipip.net），显示国内网站看到的地址，用来确认国内外分流是否生效。" },
+        { t: "纯净度评分、黑名单与代理头（需登录）", d: "由 LumaIP 云端结合 IP 类型库、6 个 DNSBL 黑名单和请求头检查计算，登录后显示扣分明细。上传的只有检测结果，不含浏览记录。" },
+      ],
+      howNowHead: "本次 AI 节点结果",
+      howNowEmpty: "等待首次检测完成",
+      howRegionsHead: "受限地区",
+      howRegionsSub: "出口落在这些地区时判为高风险：Claude、ChatGPT、Gemini 在这里不提供服务，容易触发风控。",
+      howClose: "知道了",
+      reasons: { timeout: "超时", refused: "连接被拒绝", reset: "连接被中断", dns: "域名解析失败", tls: "TLS 握手失败", http_5xx: "服务器错误", error: "网络错误" },
+      reachRetried: "首次失败，重试后可达",
+      reachFirst: "一次成功",
+      unreachTip: (r) => `不可达：${r}`,
     },
     en: {
       syncing: "Syncing network status...",
@@ -427,7 +450,7 @@
       themeLight: "Light",
       themeDark: "Dark",
       langTitle: "Language",
-      langSub: "ZH / EN switch",
+      langSub: "Interface language",
       sec15: "15s",
       sec30: "30s",
       min1: "1m",
@@ -549,8 +572,41 @@
       tipSwitch: "Switch to a backup node via Clash/Mihomo",
       tipKill: "Close all active Clash connections immediately",
       tipLang: "切换到中文",
+      tipHow: "How checks work",
+      howTitle: "How the checks work",
+      howIntro: "Every check starts on your computer and goes through your current proxy route, so it sees you the way websites do. Results reflect the route at the moment of the check.",
+      howItems: [
+        { t: "Exit IP and location", d: "Requests Cloudflare's /cdn-cgi/trace through the current proxy and reads the IP and country Cloudflare sees. This is how websites see you." },
+        { t: "AI node availability", d: "Requests the favicon of Claude, ChatGPT, Gemini, Grok and OpenRouter through the current proxy (no sign-in, no API calls). Any non-5xx status counts as reachable. Latency is the full round trip including the proxy hop and TLS handshake; above 800 ms it turns orange. Each request waits up to 8 s; no answer by then is a timeout. Fast failures such as a dropped connection are retried once on a fresh connection, and only two failures mark a site unreachable." },
+        { t: "Why a site is sometimes unreachable", d: "This check reflects the node at that moment. Jitter, dropped connections or peak-hour congestion can make a request time out. If every site fails at once, the node or network is usually the cause, not the sites. Switch nodes only when failures repeat over several checks." },
+        { t: "AI routing consistency", d: "Reads the exit IP seen by claude.ai, chatgpt.com, grok.com and openrouter.ai. Different IPs mean your routing rules send them over different lines." },
+        { t: "DNS leak", d: "Resolves a dedicated test domain (edns.ip-api.com) through the current proxy to find which DNS server actually asked. A server in a different country from your exit counts as a leak." },
+        { t: "UDP / STUN leak", d: "Sends UDP requests to Cloudflare's and Google's public STUN servers, the same way WebRTC does. A public IP different from your exit means UDP traffic bypasses the proxy." },
+        { t: "IPv6 bypass", d: "Tries an IPv6 connection without the proxy. If your machine's public IPv6 reaches the internet directly, traffic can bypass a node that only proxies IPv4." },
+        { t: "Domestic split exit", d: "Requests a China-based IP service (myip.ipip.net) without the proxy, showing the address domestic sites see, to confirm split routing works." },
+        { t: "Purity score, blacklists and proxy headers (sign-in)", d: "Computed by the LumaIP cloud from an IP-type database, 6 DNSBL blacklists and header checks; the breakdown appears after sign-in. Only check results are uploaded, never browsing history." },
+      ],
+      howNowHead: "AI node results this round",
+      howNowEmpty: "Waiting for the first check",
+      howRegionsHead: "Restricted regions",
+      howRegionsSub: "An exit in these regions is high risk: Claude, ChatGPT and Gemini are not offered there and accounts get flagged easily.",
+      howClose: "Got it",
+      reasons: { timeout: "timed out", refused: "connection refused", reset: "connection dropped", dns: "DNS lookup failed", tls: "TLS handshake failed", http_5xx: "server error", error: "network error" },
+      reachRetried: "Failed once, reachable on retry",
+      reachFirst: "First try",
+      unreachTip: (r) => `Unreachable: ${r}`,
     },
   };
+
+  // Traditional Chinese, Japanese and Korean live in i18n-extra.js. Each starts from a complete
+  // dictionary (zh or en) so a missing key never shows up blank.
+  const EXTRA = window.LUMA_I18N_EXTRA || {};
+  I18N["zh-TW"] = { ...I18N.zh, ...(EXTRA["zh-TW"] || {}) };
+  I18N.ja = { ...I18N.en, ...(EXTRA.ja || {}) };
+  I18N.ko = { ...I18N.en, ...(EXTRA.ko || {}) };
+  const LANGS = ["zh", "zh-TW", "en", "ja", "ko"];
+  const LOCALES = { zh: "zh-CN", "zh-TW": "zh-TW", en: "en", ja: "ja", ko: "ko" };
+  const curLang = () => (LANGS.includes(settings.language) ? settings.language : "zh");
 
   let settings = {
     backend_url: "https://ip.workstudioai.top",
@@ -584,10 +640,11 @@
   let lastGuard = null;
   let latestUpdateInfo = null;
 
-  const t = () => I18N[settings.language === "en" ? "en" : "zh"];
+  const t = () => I18N[curLang()];
 
   function applyLanguage() {
     const d = t();
+    document.documentElement.lang = LOCALES[curLang()];
 
     const setText = (sel, val) => {
       const el = typeof sel === "string" && sel.startsWith("#") ? $(sel.slice(1)) : document.querySelector(sel);
@@ -736,10 +793,17 @@
     const sensLabels = [d.sensStrict, d.sensStd, d.sensRelax];
     sensBtns.forEach((b, i) => { if (sensLabels[i]) b.textContent = sensLabels[i]; });
 
-    const regMap = { "": d.regAny, US: d.regUS, JP: d.regJP, SG: d.regSG, TW: d.regTW, GB: d.regGB, DE: d.regDE, NL: d.regNL };
+    // Region chips: flag + country name in the UI language ("any" has no flag).
     document.querySelectorAll("#region-chips .rchip").forEach((b) => {
-      if (regMap[b.dataset.cc] !== undefined) b.textContent = regMap[b.dataset.cc];
+      const cc = b.dataset.cc;
+      b.innerHTML = cc
+        ? `${renderFlagSvg(cc)}<span>${escapeHtml(countryName(cc, cc))}</span>`
+        : `<span>${escapeHtml(d.regAny)}</span>`;
     });
+    setText("#lbl-how-title", d.howTitle);
+    const howBtn = $("btn-how");
+    if (howBtn) { howBtn.title = d.tipHow; howBtn.setAttribute("aria-label", d.tipHow); }
+    if (!$("how-overlay")?.classList.contains("hidden")) renderHowSheet();
 
     const netCard = document.querySelector("#spane-network .list-card");
     if (netCard) {
@@ -764,7 +828,7 @@
     if (lastReport) renderReport(lastReport);
     updateAuthGate(); // account pill / popover login text follow the language
     if (lastGuard) renderGuardStatus(lastGuard);
-    setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
+    setSegValue("seg-lang", curLang(), true);
     requestAnimationFrame(() => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
@@ -858,9 +922,13 @@
       meta.textContent = "--";
       return;
     }
+    const reason = d.reasons?.[info.reason] || "";
+    meta.title = info.reachable === false
+      ? (reason ? d.unreachTip(reason) : d.unreachable)
+      : info.attempts === 2 ? d.reachRetried : "";
     if (info.reachable === false) {
       dot.className = "dot is-bad";
-      meta.textContent = d.unreachable;
+      meta.textContent = reason ? `${d.unreachable} · ${reason}` : d.unreachable;
     } else if (info.region_supported === false) {
       dot.className = "dot is-warn";
       meta.textContent = `${info.country_code || ""} ${d.restricted}`.trim();
@@ -891,7 +959,7 @@
     const code = String(cc || "").toUpperCase();
     if (!/^[A-Z]{2}$/.test(code)) return fallback || "";
     try {
-      const dn = new Intl.DisplayNames([settings.language === "en" ? "en" : "zh-CN"], { type: "region" });
+      const dn = new Intl.DisplayNames([LOCALES[curLang()]], { type: "region" });
       return dn.of(code) || fallback || code;
     } catch (_) {
       return fallback || code;
@@ -927,6 +995,8 @@
         return wrap(`<rect width="24" height="16" fill="#de2910"/><polygon points="4.5,2.2 5.1,4 7,4 5.5,5.1 6.1,6.9 4.5,5.8 2.9,6.9 3.5,5.1 2,4 3.9,4" fill="#ffde00"/><circle cx="8.6" cy="2.5" r=".55" fill="#ffde00"/><circle cx="9.6" cy="4.1" r=".55" fill="#ffde00"/><circle cx="9.6" cy="6" r=".55" fill="#ffde00"/><circle cx="8.4" cy="7.4" r=".55" fill="#ffde00"/>`);
       case "HK":
         return wrap(`<rect width="24" height="16" fill="#de2910"/><circle cx="12" cy="8" r="3.6" fill="#fff" opacity=".92"/><circle cx="12" cy="8" r="1.4" fill="#de2910"/>`);
+      case "MO":
+        return wrap(`<rect width="24" height="16" fill="#00785e"/><path d="M12 5.2c-1 1.2-1.4 2.6-1 4 .8-.2 1.5-.1 2 .4.5-.5 1.2-.6 2-.4.4-1.4 0-2.8-1-4-.3.7-.6 1.2-1 1.6-.4-.4-.7-.9-1-1.6z" fill="#fff"/><path d="M8 10.6c1.2.9 2.6 1.3 4 1.3s2.8-.4 4-1.3" stroke="#fff" stroke-width=".7" fill="none"/><g fill="#fbd116"><circle cx="12" cy="2.9" r=".6"/><circle cx="9.6" cy="3.6" r=".45"/><circle cx="14.4" cy="3.6" r=".45"/><circle cx="8" cy="5" r=".45"/><circle cx="16" cy="5" r=".45"/></g>`);
       case "TW":
         return wrap(`<rect width="24" height="16" fill="#fe0000"/><rect width="12" height="8.5" fill="#000095"/><circle cx="6" cy="4.25" r="2.2" fill="#fff"/>`);
       case "JP":
@@ -969,6 +1039,48 @@
           ? wrap(`<rect width="24" height="16" rx="2" fill="#334155"/><text x="12" y="11.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#f8fafc" font-family="system-ui,sans-serif">${escapeHtml(code.slice(0, 2))}</text>`)
           : "";
     }
+  }
+
+  // "How the checks work" sheet: method per check, this round's AI results, restricted regions.
+  const AI_SITES = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"], ["grok", "Grok"], ["openrouter", "OpenRouter"]];
+  function renderHowSheet() {
+    const d = t();
+    const body = $("how-body");
+    if (!body) return;
+    const items = d.howItems
+      .map((x, i) => `<li class="how-item"><span class="how-num tabular">${i + 1}</span><div><div class="how-item-t">${escapeHtml(x.t)}</div><div class="how-item-d">${escapeHtml(x.d)}</div></div></li>`)
+      .join("");
+    const plats = lastReport?.platforms || null;
+    const now = plats
+      ? AI_SITES.map(([k, name]) => {
+          const p = plats[k] || {};
+          const ok = p.reachable !== false;
+          const reason = d.reasons?.[p.reason] || "";
+          const detail = ok
+            ? `${p.latency_ms ? `${p.latency_ms} ms · ` : ""}${p.attempts === 2 ? d.reachRetried : d.reachFirst}`
+            : reason ? d.unreachTip(reason) : d.unreachable;
+          return `<div class="how-now-row"><span class="dot ${ok ? "is-good" : "is-bad"}"></span><span class="how-now-name">${name}</span><span class="how-now-detail">${escapeHtml(detail)}</span></div>`;
+        }).join("")
+      : `<div class="how-now-empty">${escapeHtml(d.howNowEmpty)}</div>`;
+    const regions = ["CN", "HK", "MO"]
+      .map((cc) => `<span class="how-region">${renderFlagSvg(cc)}<span>${escapeHtml(countryName(cc, cc))}</span></span>`)
+      .join("");
+    body.innerHTML = `
+      <p class="how-intro">${escapeHtml(d.howIntro)}</p>
+      <ol class="how-list">${items}</ol>
+      <div class="how-block"><div class="how-block-head">${escapeHtml(d.howNowHead)}</div>${now}</div>
+      <div class="how-block"><div class="how-block-head">${escapeHtml(d.howRegionsHead)}</div>
+        <div class="how-regions">${regions}</div><div class="how-item-d">${escapeHtml(d.howRegionsSub)}</div></div>`;
+    $("how-title").textContent = d.howTitle;
+    $("btn-how-done").textContent = d.howClose;
+  }
+  function openHowSheet() {
+    renderHowSheet();
+    $("how-overlay")?.classList.remove("hidden");
+    $("how-body")?.scrollTo(0, 0);
+  }
+  function closeHowSheet() {
+    $("how-overlay")?.classList.add("hidden");
   }
 
   function renderReport(r) {
@@ -1420,7 +1532,7 @@
     setSegValue("seg-theme", settings.theme || "system", true);
     if ($("set-opacity")) $("set-opacity").value = String(opacityValue());
     updateOpacityLabel();
-    setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
+    setSegValue("seg-lang", curLang(), true);
     setSegValue("seg-sensitivity", settings.min_health_score || 65, true);
     renderRegionChips();
     $("set-clash-api").value = settings.clash_api || "";
@@ -1493,7 +1605,7 @@
   function renderAiTags() {
     const grid = $("pf-tags");
     if (!grid) return;
-    const en = settings.language === "en";
+    const en = !curLang().startsWith("zh");
     grid.innerHTML = AI_VENDORS.map((v) => {
       const on = selectedTags.has(v.id);
       const label = escapeHtml(en && v.nameEn ? v.nameEn : v.name);
@@ -1645,10 +1757,15 @@
       updateAuthGate();
       showToast(t().toastLoggedOut);
     });
+    $("btn-how")?.addEventListener("click", openHowSheet);
+    $("btn-how-close")?.addEventListener("click", closeHowSheet);
+    $("btn-how-done")?.addEventListener("click", closeHowSheet);
+    $("how-overlay")?.addEventListener("click", (e) => { if (e.target.id === "how-overlay") closeHowSheet(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeHowSheet(); });
     $("seg-lang")?.addEventListener("click", async (e) => {
       const btn = e.target.closest(".seg-btn");
       if (!btn) return;
-      const nextLang = btn.dataset.val === "en" ? "en" : "zh";
+      const nextLang = LANGS.includes(btn.dataset.val) ? btn.dataset.val : "zh";
       setSegValue("seg-lang", nextLang);
       if (nextLang !== settings.language) {
         settings.language = nextLang;

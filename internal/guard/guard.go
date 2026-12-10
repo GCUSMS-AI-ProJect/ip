@@ -143,7 +143,7 @@ func (e *Engine) Evaluate(cfg config.Settings, r probes.AuditReport) (Status, bo
 	defer e.mu.Unlock()
 
 	now := e.now()
-	en := cfg.Language == "en"
+	en := !config.UsesChinese(cfg.Language)
 	L := func(zh, enText string) string {
 		if en {
 			return enText

@@ -234,21 +234,20 @@ func isInsideRoundedRect(x, y, x0, y0, x1, y1, r int) bool {
 	return dx*dx+dy*dy <= r*r
 }
 
-var trayText = map[string][2]string{ // key -> {zh, en}
-	"tooltip": {"LumaIP · 代理安全伴侣", "LumaIP · Proxy safety companion"},
-	"status":  {"正在检测网络环境...", "Checking network..."},
-	"toggle":  {"显示 / 隐藏面板", "Show / Hide Panel"},
-	"sync":    {"立即同步检测", "Check Now"},
-	"web":     {"打开 LumaIP 网页版", "Open LumaIP Web"},
-	"quit":    {"退出 LumaIP", "Quit LumaIP"},
+var trayText = map[string]map[string]string{ // key -> lang -> text
+	"tooltip": {"zh": "LumaIP · 代理安全伴侣", "zh-TW": "LumaIP · 代理安全夥伴", "en": "LumaIP · Proxy safety companion", "ja": "LumaIP · プロキシ安全コンパニオン", "ko": "LumaIP · 프록시 보안 도우미"},
+	"status":  {"zh": "正在检测网络环境...", "zh-TW": "正在檢測網路環境...", "en": "Checking network...", "ja": "ネットワークを確認中...", "ko": "네트워크 확인 중..."},
+	"toggle":  {"zh": "显示 / 隐藏面板", "zh-TW": "顯示 / 隱藏面板", "en": "Show / Hide Panel", "ja": "パネルを表示 / 非表示", "ko": "패널 표시 / 숨기기"},
+	"sync":    {"zh": "立即同步检测", "zh-TW": "立即同步檢測", "en": "Check Now", "ja": "今すぐチェック", "ko": "지금 검사"},
+	"web":     {"zh": "打开 LumaIP 网页版", "zh-TW": "開啟 LumaIP 網頁版", "en": "Open LumaIP Web", "ja": "LumaIP Web を開く", "ko": "LumaIP 웹 열기"},
+	"quit":    {"zh": "退出 LumaIP", "zh-TW": "結束 LumaIP", "en": "Quit LumaIP", "ja": "LumaIP を終了", "ko": "LumaIP 종료"},
 }
 
 func text(lang, key string) string {
-	t := trayText[key]
-	if lang == "en" {
-		return t[1]
+	if s := trayText[key][lang]; s != "" {
+		return s
 	}
-	return t[0]
+	return trayText[key]["zh"]
 }
 
 // SetLanguage re-titles the tray menu after the UI language changes.
