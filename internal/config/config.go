@@ -13,9 +13,9 @@ type Settings struct {
 	AutoStart       bool     `json:"auto_start"`
 	NotifyOnRisk    bool     `json:"notify_on_risk"`
 	MaskIP          bool     `json:"mask_ip"`
-	Theme           string   `json:"theme"`    // "system" | "light" | "dark"
-	Language        string   `json:"language"` // "zh" | "en"
-	OpaqueWindow    bool     `json:"opaque_window"` // false = frosted glass (default)
+	Theme           string   `json:"theme"`          // "system" | "light" | "dark"
+	Language        string   `json:"language"`       // "zh" | "en"
+	WindowOpacity   int      `json:"window_opacity"` // panel opacity %: 55 | 70 | 85 | 100
 	ClashAPI        string   `json:"clash_api"`
 	ClashSecret     string   `json:"clash_secret"`
 	TrustedIP       string   `json:"trusted_ip"`
@@ -47,6 +47,7 @@ func DefaultSettings() Settings {
 		NotifyOnRisk:    true,
 		MaskIP:          false,
 		Theme:           "system",
+		WindowOpacity:   85,
 		Language:        "zh",
 		ClashAPI:        "http://127.0.0.1:9090",
 		ClashSecret:     "",
@@ -110,6 +111,7 @@ func (s *Store) load() {
 		if cfg.MinHealthScore < 40 || cfg.MinHealthScore > 95 {
 			cfg.MinHealthScore = 65
 		}
+		cfg.WindowOpacity = normOpacity(cfg.WindowOpacity)
 		if cfg.AllowedRegions == nil {
 			cfg.AllowedRegions = []string{}
 		}
@@ -136,6 +138,7 @@ func (s *Store) Save(cfg Settings) error {
 	if cfg.MinHealthScore < 40 || cfg.MinHealthScore > 95 {
 		cfg.MinHealthScore = 65
 	}
+	cfg.WindowOpacity = normOpacity(cfg.WindowOpacity)
 	if cfg.AllowedRegions == nil {
 		cfg.AllowedRegions = []string{}
 	}
@@ -148,4 +151,13 @@ func (s *Store) Save(cfg Settings) error {
 		return err
 	}
 	return os.WriteFile(s.path, data, 0o644)
+}
+
+// normOpacity keeps the window opacity on one of the levels the Preferences page offers.
+func normOpacity(v int) int {
+	switch v {
+	case 55, 70, 85, 100:
+		return v
+	}
+	return 85
 }

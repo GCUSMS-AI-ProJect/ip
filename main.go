@@ -33,9 +33,9 @@ func main() {
 				app.ShowWindow()
 			},
 		},
-		// Transparent: the page draws a rounded panel inside a gutter where the score glow spills
-		// out; the OS backdrop (Acrylic / blur-behind / vibrancy) gives the frosted glass.
-		BackgroundColour:  &options.RGBA{R: 245, G: 245, B: 247, A: 0},
+		// Transparent: the page draws a see-through rounded panel inside a gutter where the score
+		// glow feathers out onto the desktop. Opacity is a Preferences setting.
+		BackgroundColour: &options.RGBA{R: 245, G: 245, B: 247, A: 0},
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
@@ -47,14 +47,17 @@ func main() {
 		},
 		Windows: &windows.Options{
 			WebviewIsTransparent: true,
-			WindowIsTranslucent:  true,  // Win11 22H2+: Acrylic; older (Win10): DWM blur-behind
-			BackdropType:         windows.Acrylic,
-			Theme:                windows.SystemDefault,
+			WindowIsTranslucent:  true, // per-pixel transparency (no redirection bitmap)
+			BackdropType:         windows.None,
+			// No DWM shadow/border/rounding: the page draws its own panel, and winfx.ClearChrome
+			// removes what DWM still adds, so the gutter around the panel shows the desktop.
+			DisableFramelessWindowDecorations: true,
+			Theme:                             windows.SystemDefault,
 		},
 		Mac: &mac.Options{
 			TitleBar:             mac.TitleBarHiddenInset(),
 			WebviewIsTransparent: true,
-			WindowIsTranslucent:  true,
+			WindowIsTranslucent:  false, // clear, not vibrancy: the desktop shows through as-is
 			About: &mac.AboutInfo{
 				Title:   "LumaIP",
 				Message: "极简跨平台代理安全与 AI 环境监测伴侣 · 免费开源",

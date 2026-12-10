@@ -17,7 +17,6 @@
   --chip-border: rgba(0, 0, 0, 0.05);
   --radius: 14px;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --shell-bg: var(--bg);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -64,27 +63,23 @@
   color-scheme: light;
 }
 
-/* Frosted glass (default on): the OS blurs what is behind the window (Windows Acrylic /
-   blur-behind, macOS vibrancy); the panel and cards only lower their opacity so it shows through. */
-:root.is-glass {
-  --shell-bg: rgba(245, 245, 247, 0.66);
-  --surface: rgba(255, 255, 255, 0.62);
-  --chip-bg: rgba(242, 242, 247, 0.62);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 12px rgba(0, 0, 0, 0.05);
+/* See-through window: the OS window is transparent; panel + cards use --glass-a (Preferences >
+   Window Opacity, 0.55-1, set by JS). 1 = the original solid look. */
+:root {
+  --glass-a: 0.85;
+  --shell-bg: rgba(245, 245, 247, var(--glass-a));
+  --surface: rgba(255, 255, 255, var(--glass-a));
+  --chip-bg: rgba(242, 242, 247, var(--glass-a));
 }
 @media (prefers-color-scheme: dark) {
-  :root.is-glass[data-theme="system"] {
-    --shell-bg: rgba(28, 28, 30, 0.6);
-    --surface: rgba(52, 52, 56, 0.52);
-    --chip-bg: rgba(255, 255, 255, 0.08);
-    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.22);
+  :root[data-theme="system"] {
+    --shell-bg: rgba(28, 28, 30, var(--glass-a));
+    --surface: rgba(44, 44, 46, calc(0.86 * var(--glass-a)));
   }
 }
-:root.is-glass[data-theme="dark"] {
-  --shell-bg: rgba(28, 28, 30, 0.6);
-  --surface: rgba(52, 52, 56, 0.52);
-  --chip-bg: rgba(255, 255, 255, 0.08);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.22);
+:root[data-theme="dark"] {
+  --shell-bg: rgba(28, 28, 30, var(--glass-a));
+  --surface: rgba(44, 44, 46, calc(0.86 * var(--glass-a)));
 }
 
 * {
@@ -2336,7 +2331,7 @@ body {
 
 :root {
   --frame-rgb: 10, 132, 255;
-  --edge-gap: 10px;
+  --edge-gap: 14px; /* transparent gutter; glow reach (spread + blur) stays inside it */
   --panel-radius: 12px;
 }
 
@@ -2349,8 +2344,8 @@ body {
   border-radius: var(--panel-radius);
   border: 1px solid rgba(var(--frame-rgb), 0.42);
   box-shadow:
-    0 0 3px 0 rgba(var(--frame-rgb), 0.28),
-    0 0 9px 1px rgba(var(--frame-rgb), 0.12);
+    0 0 5px 0 rgba(var(--frame-rgb), 0.32),
+    0 0 12px 1px rgba(var(--frame-rgb), 0.14);
   transition: border-color 0.8s ease, box-shadow 0.8s ease;
 }
 
@@ -2408,8 +2403,8 @@ body {
   border-radius: inherit;
   border: 1px solid rgba(var(--frame-rgb), 0.55);
   box-shadow:
-    0 0 4px 0 rgba(var(--frame-rgb), 0.42),
-    0 0 10px 2px rgba(var(--frame-rgb), 0.2);
+    0 0 6px 1px rgba(var(--frame-rgb), 0.45),
+    0 0 12px 2px rgba(var(--frame-rgb), 0.22);
   opacity: 0;
   transition: opacity 0.8s ease;
 }

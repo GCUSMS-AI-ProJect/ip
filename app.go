@@ -23,6 +23,7 @@ import (
 	"prism-mini/internal/probes"
 	"prism-mini/internal/proxy"
 	"prism-mini/internal/tray"
+	"prism-mini/internal/winfx"
 )
 
 const AppVersion = "1.3.0"
@@ -90,6 +91,7 @@ func (a *App) startup(ctx context.Context) {
 		Lang:     cfg.Language,
 	})
 	a.hotkeyLst = hotkey.Start(a.ToggleWindow)
+	go winfx.ClearChrome() // Windows: see-through window, no OS corners/border/blur
 
 	// Initial sync immediately on launch + periodic background sync
 	go a.SyncNow()

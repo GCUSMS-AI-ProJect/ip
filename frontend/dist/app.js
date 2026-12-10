@@ -148,8 +148,9 @@
       intervalSub: "后台自动检测频率",
       themeTitle: "外观主题",
       themeSub: "实时切换深浅色",
-      glassTitle: "毛玻璃质感",
-      glassSub: "窗口半透明，透出桌面的模糊背景",
+      opacityTitle: "窗口透明度",
+      opacitySub: "透过软件看到背后的屏幕",
+      opacitySolid: "不透明",
       themeSystem: "跟随系统",
       themeLight: "浅色",
       themeDark: "深色",
@@ -419,8 +420,9 @@
       intervalSub: "Background auto-check frequency",
       themeTitle: "Appearance",
       themeSub: "Switch Light / Dark mode",
-      glassTitle: "Frosted Glass",
-      glassSub: "Translucent window with a blurred desktop behind it",
+      opacityTitle: "Window Opacity",
+      opacitySub: "See the screen behind the app",
+      opacitySolid: "Solid",
       themeSystem: "System",
       themeLight: "Light",
       themeDark: "Dark",
@@ -719,8 +721,10 @@
     setText("#lbl-kill-title", d.killTitle);
     setText("#lbl-kill-sub", d.killSub);
     setText("#lbl-autoswitch-title", d.autoSwitchTitle);
-    setText("#lbl-glass-title", d.glassTitle);
-    setText("#lbl-glass-sub", d.glassSub);
+    setText("#lbl-opacity-title", d.opacityTitle);
+    setText("#lbl-opacity-sub", d.opacitySub);
+    const solidBtn = document.querySelector("#seg-opacity .seg-btn[data-val=\"100\"]");
+    if (solidBtn) solidBtn.textContent = d.opacitySolid;
     setText("#lbl-autoswitch-sub", d.autoSwitchSub);
     setText("#lbl-ipv6-title", d.ipv6Title);
     setText("#lbl-ipv6-sub", d.ipv6Sub);
@@ -765,6 +769,7 @@
     requestAnimationFrame(() => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-opacity", true);
       updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
@@ -793,10 +798,11 @@
     document.documentElement.setAttribute("data-theme", theme || "system");
   }
 
-  // Frosted glass is on unless the user turned it off (opaque_window). The OS supplies the blur;
-  // CSS only makes the panel translucent.
-  function applyGlass() {
-    document.documentElement.classList.toggle("is-glass", !settings.opaque_window);
+  // Window opacity (Preferences): the window itself is transparent, the panel and cards use this
+  // alpha, so the screen behind the app shows through. 100 = solid.
+  function applyOpacity() {
+    const v = [55, 70, 85, 100].includes(Number(settings.window_opacity)) ? Number(settings.window_opacity) : 85;
+    document.documentElement.style.setProperty("--glass-a", String(v / 100));
   }
 
   // Live feedback while a check runs: the shell gets .is-syncing (sliding line, scanning orb ring,
@@ -1359,6 +1365,7 @@
       requestAnimationFrame(() => {
         updateSegThumb("seg-interval", true);
         updateSegThumb("seg-theme", true);
+        updateSegThumb("seg-opacity", true);
         updateSegThumb("seg-lang", true);
       });
     } else if (paneKey === "guard") {
@@ -1391,7 +1398,6 @@
     $("set-notify").checked = settings.notify_on_risk !== false;
     $("set-autokill").checked = Boolean(settings.auto_kill_switch);
     $("set-autoswitch").checked = Boolean(settings.auto_switch_node);
-    if ($("set-glass")) $("set-glass").checked = !settings.opaque_window;
     if ($("set-ipv6leak")) $("set-ipv6leak").checked = settings.check_ipv6_leak !== false;
     if ($("set-aisplit")) $("set-aisplit").checked = Boolean(settings.check_ai_split);
     if ($("set-localdns")) $("set-localdns").checked = settings.check_local_dns !== false;
@@ -1404,6 +1410,7 @@
     $("set-backup-node").title = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
     setSegValue("seg-theme", settings.theme || "system", true);
+    setSegValue("seg-opacity", String(settings.window_opacity || 85), true);
     setSegValue("seg-lang", settings.language === "en" ? "en" : "zh", true);
     setSegValue("seg-sensitivity", settings.min_health_score || 65, true);
     renderRegionChips();
@@ -1414,6 +1421,7 @@
       updateSettingsNavIndicator(true);
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-opacity", true);
       updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
@@ -1693,10 +1701,13 @@
     $("set-autoswitch")?.addEventListener("change", (e) => {
       autoSaveSettings({ auto_switch_node: Boolean(e.target.checked) });
     });
-    $("set-glass")?.addEventListener("change", (e) => {
-      settings.opaque_window = !e.target.checked;
-      applyGlass();
-      autoSaveSettings({ opaque_window: settings.opaque_window });
+    $("seg-opacity")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      setSegValue("seg-opacity", btn.dataset.val);
+      settings.window_opacity = Number(btn.dataset.val);
+      applyOpacity();
+      autoSaveSettings({ window_opacity: settings.window_opacity });
     });
     $("set-ipv6leak")?.addEventListener("change", (e) => {
       const on = Boolean(e.target.checked);
@@ -1862,6 +1873,7 @@
     window.addEventListener("resize", () => {
       updateSegThumb("seg-interval", true);
       updateSegThumb("seg-theme", true);
+      updateSegThumb("seg-opacity", true);
       updateSegThumb("seg-lang", true);
       updateSegThumb("seg-sensitivity", true);
     });
@@ -2222,7 +2234,7 @@
       if (s) {
         settings = s;
         applyTheme(settings.theme);
-        applyGlass();
+        applyOpacity();
         syncMaskIcon();
       }
       applyLanguage();
