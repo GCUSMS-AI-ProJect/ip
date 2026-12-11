@@ -2407,8 +2407,64 @@
     }
   }
 
+  // iOS Settings-style icon tiles on preference rows, keyed by the control inside each row.
+  const SET_ICONS = {
+    "set-autostart": ["#34c759", `<path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/>`],
+    "seg-interval": ["#0a84ff", `<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`],
+    "seg-theme": ["#5856d6", `<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>`],
+    "set-opacity": ["#30b0c7", `<rect x="3.5" y="3.5" width="12" height="12" rx="2.5"/><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" fill="currentColor" fill-opacity="0.35"/>`],
+    "seg-lang": ["#007aff", `<path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5 6.5M11 6c-.6 3.5-3 6.5-6 8"/><path d="M12.5 20l3.5-8 3.5 8M13.8 17h4.4"/>`],
+    "set-notify": ["#ff3b30", `<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>`],
+    "seg-sensitivity": ["#ff9500", `<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3.5-5"/>`],
+    "set-autokill": ["#ff3b30", `<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>`],
+    "set-autoswitch": ["#34c759", `<path d="M4 8h13l-3-3M20 16H7l3 3"/>`],
+    "set-ipv6leak": ["#af52de", `<circle cx="12" cy="5.5" r="2"/><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="18" r="2"/><path d="M11 7.3L6.5 16.2M13 7.3l4.5 8.9M7.5 18h9"/>`],
+    "region-chips": ["#0a84ff", `<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>`],
+    "set-aisplit": ["#ff2d55", `<path d="M12 21v-7M12 14L6 6M12 14l6-8M4 6h4M16 6h4"/>`],
+    "set-localdns": ["#5856d6", `<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/>`],
+    "set-autoflush": ["#30b0c7", `<path d="M20 12a8 8 0 1 1-2.3-5.6L20 9"/><path d="M20 4v5h-5"/>`],
+    "set-envproxy": ["#8e8e93", `<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 10l3 2.5-3 2.5M13 15h4"/>`],
+    "set-checktz": ["#ff9500", `<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.3 5.2 3.3 8.5s-1 6.1-3.3 8.5"/>`],
+    "set-check-proxyhdr": ["#a2845e", `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>`],
+    "set-strict-native": ["#34c759", `<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>`],
+    "set-backup-node": ["#ff9500", `<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>`],
+    "set-clash-api": ["#0a84ff", `<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>`],
+    "set-clash-secret": ["#8e8e93", `<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M18.5 4.5L21 7"/>`],
+    "btn-check-update": ["#0a84ff", `<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8M8.5 12.5L12 16l3.5-3.5"/>`],
+  };
+  const LINK_ICONS = [
+    ["#8e8e93", `<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>`],
+    ["#636366", `<path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/>`],
+    ["#30b0c7", `<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.3 5.2 3.3 8.5s-1 6.1-3.3 8.5c-2.3-2.4-3.3-5.2-3.3-8.5s1-6.1 3.3-8.5z"/>`],
+  ];
+  function setIcoHtml([color, glyph]) {
+    return `<span class="how-ico set-ico" style="--ico:${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg></span>`;
+  }
+  function decorateSettingsRows() {
+    const place = (row, ico) => {
+      if (!row || row.querySelector(":scope > .set-ico, :scope > .row-head-inline > .set-ico")) return;
+      row.classList.add("has-ico");
+      let host = row;
+      if (row.classList.contains("stack")) {
+        host = row.querySelector(":scope > .row-head-inline");
+        if (!host) {
+          // Title-only stacked row: give it a header line so the tile sits beside the title.
+          host = document.createElement("div");
+          host.className = "row-head-inline";
+          row.prepend(host);
+          const title = row.querySelector(":scope > .row-title");
+          if (title) host.append(title);
+        }
+      }
+      host.insertAdjacentHTML("afterbegin", setIcoHtml(ico));
+    };
+    for (const [id, ico] of Object.entries(SET_ICONS)) place($(id)?.closest(".list-row"), ico);
+    document.querySelectorAll("#settings-view .about-link-row[data-url]").forEach((row, i) => place(row, LINK_ICONS[i % LINK_ICONS.length]));
+  }
+
   async function boot() {
     initAppleTooltips();
+    decorateSettingsRows();
     bindUI();
     if (window.runtime?.EventsOn) {
       window.runtime.EventsOn("prism:syncing", (flag) => setSpinning(flag));

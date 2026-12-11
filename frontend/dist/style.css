@@ -3067,3 +3067,108 @@ body {
 }
 .node-flag .flag-svg { width: 16px; height: 12px; }
 .node-globe { width: 13px; height: 13px; color: var(--muted); }
+
+/* ================================================================
+   Preferences in iOS Settings style (matches the Check rules sheet):
+   inset grouped lists, colored icon tiles, inset hairlines, tile icons in the rail.
+   ================================================================ */
+#settings-view {
+  --group-bg: rgba(255, 255, 255, calc(0.45 + 0.5 * var(--glass-a)));
+  --sep: rgba(60, 60, 67, 0.16);
+}
+:root[data-theme="dark"] #settings-view {
+  --group-bg: rgba(58, 58, 60, calc(0.4 + 0.4 * var(--glass-a)));
+  --sep: rgba(84, 84, 88, 0.55);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] #settings-view {
+    --group-bg: rgba(58, 58, 60, calc(0.4 + 0.4 * var(--glass-a)));
+    --sep: rgba(84, 84, 88, 0.55);
+  }
+}
+/* Nav bar: centered title, back as a soft capsule. */
+.settings-head { padding: 2px 0 8px; }
+.settings-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+#btn-back {
+  padding: 5px 11px 5px 8px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.12);
+  font-weight: 600;
+}
+#btn-back:hover { opacity: 1; background: rgba(120, 120, 128, 0.2); }
+/* Groups */
+#settings-view .list-card {
+  background: var(--group-bg);
+  border-radius: 14px;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.7), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+:root[data-theme="dark"] #settings-view .list-card { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.1); }
+#settings-view .list-row,
+#settings-view .about-link-row {
+  position: relative;
+  border-bottom: none;
+  padding: 10px 12px;
+}
+#settings-view .list-row + .list-row::before,
+#settings-view .card-head-row + .list-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 12px;
+  height: 0.5px;
+  background: var(--sep);
+}
+#settings-view .list-row.has-ico + .list-row::before,
+#settings-view .list-row + .list-row.has-ico::before { left: 49px; }
+#settings-view .about-link-row:hover { background: rgba(120, 120, 128, 0.1); }
+/* Icon tile + text alignment */
+.set-ico { width: 27px; height: 27px; }
+#settings-view .list-row.has-ico:not(.stack) { justify-content: flex-start; gap: 10px; }
+#settings-view .list-row.has-ico:not(.stack) > .set-ico + div { flex: 1; min-width: 0; }
+#settings-view .list-row.has-ico:not(.stack) > .set-ico + .row-title { flex: 1; }
+#settings-view .list-row.has-ico .row-head-inline { align-items: center; gap: 10px; justify-content: flex-start; }
+#settings-view .list-row.has-ico .row-head-inline > .row-title { flex: 1 1 auto; }
+#settings-view .list-row.has-ico .row-head-inline > .row-sub,
+#settings-view .list-row.has-ico .row-head-inline > .pick-node-btn { margin-left: auto; }
+/* Controls under a tiled title line up with the title text, like iOS. */
+#settings-view .list-row.stack.has-ico > :not(.row-head-inline):not(.node-popover) { margin-left: 37px; width: calc(100% - 37px); }
+#settings-view .row-title { font-size: 13px; font-weight: 500; }
+#settings-view .row-sub { font-size: 11px; line-height: 1.45; }
+/* Group headers (inside the card) read as iOS section captions. */
+#settings-view .card-head-row { background: transparent; border-bottom: none; padding: 10px 14px 4px; }
+#settings-view .card-head-title { text-transform: uppercase; font-weight: 500; letter-spacing: 0.03em; }
+/* Switch: iOS proportions (51x31 scaled). */
+#settings-view .apple-switch { width: 44px; min-width: 44px; height: 26px; }
+#settings-view .apple-switch .slider { background: rgba(120, 120, 128, 0.22); }
+#settings-view .apple-switch .slider::before {
+  width: 22px; height: 22px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform 0.3s var(--spring);
+}
+#settings-view .apple-switch input:checked + .slider::before { transform: translateX(18px); }
+/* Region chips as capsules */
+#settings-view .rchip { border-radius: 999px; border-color: transparent; background: rgba(120, 120, 128, 0.12); }
+/* Rail: colored tiles like the iPadOS Settings sidebar. */
+.snav-btn[data-spane="general"] { --ico: #8e8e93; }
+.snav-btn[data-spane="guard"] { --ico: #34c759; }
+.snav-btn[data-spane="network"] { --ico: #0a84ff; }
+.snav-btn[data-spane="support"] { --ico: #a2845e; }
+.snav-btn[data-spane="about"] { --ico: #5856d6; }
+.snav-btn svg,
+.snav-btn.active svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 7.5px;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ico) 82%, #fff), var(--ico));
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+  transform: none;
+}
+.snav-btn.active { color: var(--text); }
+.snav-btn:active svg { transform: scale(0.92); }
+/* Long titles beside a tile may wrap; the trailing hint / action never does. */
+#settings-view .list-row.has-ico .row-head-inline > .row-title { min-width: 0; white-space: normal; flex: 1 1 auto; }
+#settings-view .list-row.has-ico .row-head-inline > .row-sub { flex: 0 1 auto; max-width: 46%; }
+#settings-view .list-row.has-ico .row-head-inline > .pick-node-btn { flex: none; white-space: nowrap; }
