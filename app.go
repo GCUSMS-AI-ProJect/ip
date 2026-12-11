@@ -26,7 +26,7 @@ import (
 	"prism-mini/internal/winfx"
 )
 
-const AppVersion = "1.3.0"
+const AppVersion = "1.4.0"
 
 type PureNodeResult struct {
 	Node      string `json:"node"`
