@@ -57,7 +57,7 @@
                 <button class="hero-tool-btn" id="btn-sync" title="立即刷新" aria-label="立即刷新">
                   <svg class="spin-target" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="refresh-grad" x1="4" y1="18" x2="20" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity="0.12"/><stop offset="0.55" stop-color="currentColor" stop-opacity="0.65"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01L20.5 8.5" stroke="url(#refresh-grad)"/><path d="M20.5 3.5v5h-5" stroke="currentColor"/></svg>
                 </button>
-                <button class="hero-tool-btn" id="btn-how" title="检测原理" aria-label="检测原理">
+                <button class="hero-tool-btn" id="btn-how" title="检测规则" aria-label="检测规则">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5"/><path d="M12 7.7h.01"/></svg>
                 </button>
               </div>
@@ -697,8 +697,9 @@
     <!-- How the checks work: opened from the (i) button in the IP card -->
     <div class="how-overlay hidden" id="how-overlay" role="dialog" aria-modal="true" aria-labelledby="how-title">
       <div class="how-sheet">
+        <div class="how-grabber" aria-hidden="true"></div>
         <div class="how-head">
-          <div class="how-title" id="how-title">检测原理</div>
+          <div class="how-title" id="how-title">检测规则</div>
           <button type="button" class="how-close" id="btn-how-close" aria-label="关闭">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>

@@ -266,8 +266,9 @@
       tipLock: "记住当前好用的 IP，一旦线路偷偷变了立刻提醒你",
       tipSwitch: "通过 Clash 自动切到另一条安全线路",
       tipKill: "马上断开当前所有代理连接，防止暴露真实位置",
-      tipHow: "检测原理",
-      howTitle: "检测原理",
+      tipHow: "检测规则",
+      howTitle: "检测规则",
+      howItemsHead: "检测项目",
       howIntro: "所有检测都从你的电脑发起，经过你当前的代理线路，模拟网站看到的你。结果反映的是检测那一刻的线路状况。",
       howItems: [
         { t: "出口 IP 与归属地", d: "通过当前代理访问 Cloudflare 的 /cdn-cgi/trace，读取 Cloudflare 看到的 IP 和国家。这就是各网站看到的你。" },
@@ -550,8 +551,9 @@
       tipLock: "Pin current IP and alert immediately if it drifts",
       tipSwitch: "Switch to a backup node via Clash/Mihomo",
       tipKill: "Close all active Clash connections immediately",
-      tipHow: "How checks work",
-      howTitle: "How the checks work",
+      tipHow: "Check rules",
+      howTitle: "Check rules",
+      howItemsHead: "What we check",
       howIntro: "Every check starts on your computer and goes through your current proxy route, so it sees you the way websites do. Results reflect the route at the moment of the check.",
       howItems: [
         { t: "Exit IP and location", d: "Requests Cloudflare's /cdn-cgi/trace through the current proxy and reads the IP and country Cloudflare sees. This is how websites see you." },
@@ -1030,12 +1032,27 @@
 
   // "How the checks work" sheet: method per check, this round's AI results, restricted regions.
   const AI_SITES = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"], ["grok", "Grok"], ["openrouter", "OpenRouter"]];
+  // Settings-app style icon tiles for the rule rows, in howItems order: [tile colour, glyph].
+  const HOW_ICONS = [
+    ["#0a84ff", `<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/>`],
+    ["#af52de", `<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`],
+    ["#ff9500", `<path d="M3 12h3l3-7 4 14 3-7h5"/>`],
+    ["#30b0c7", `<path d="M6 3v6a6 6 0 0 0 6 6h6"/><path d="M15 12l3 3-3 3"/><path d="M6 21v-4"/>`],
+    ["#5856d6", `<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/>`],
+    ["#ff2d55", `<path d="M5 12a7 7 0 0 1 14 0"/><path d="M8.5 12a3.5 3.5 0 0 1 7 0"/><path d="M12 12v9"/>`],
+    ["#34c759", `<path d="M4 7h16M4 12h16M4 17h10"/>`],
+    ["#ff3b30", `<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>`],
+    ["#8e8e93", `<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>`],
+  ];
   function renderHowSheet() {
     const d = t();
     const body = $("how-body");
     if (!body) return;
     const items = d.howItems
-      .map((x, i) => `<li class="how-item"><span class="how-num tabular">${i + 1}</span><div><div class="how-item-t">${escapeHtml(x.t)}</div><div class="how-item-d">${escapeHtml(x.d)}</div></div></li>`)
+      .map((x, i) => {
+        const [color, glyph] = HOW_ICONS[i] || HOW_ICONS[HOW_ICONS.length - 1];
+        return `<li class="how-item${i === 0 ? " open" : ""}"><button type="button" class="how-item-head" aria-expanded="${i === 0}"><span class="how-ico" style="--ico:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg></span><span class="how-item-t">${escapeHtml(x.t)}</span><svg class="how-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="how-item-d"><div>${escapeHtml(x.d)}</div></div></li>`;
+      })
       .join("");
     const plats = lastReport?.platforms || null;
     const now = plats
@@ -1054,10 +1071,21 @@
       .join("");
     body.innerHTML = `
       <p class="how-intro">${escapeHtml(d.howIntro)}</p>
-      <ol class="how-list">${items}</ol>
-      <div class="how-block"><div class="how-block-head">${escapeHtml(d.howNowHead)}</div>${now}</div>
-      <div class="how-block"><div class="how-block-head">${escapeHtml(d.howRegionsHead)}</div>
-        <div class="how-regions">${regions}</div><div class="how-item-d">${escapeHtml(d.howRegionsSub)}</div></div>`;
+      <div class="how-group-head">${escapeHtml(d.howItemsHead)}</div>
+      <ol class="how-list how-group">${items}</ol>
+      <div class="how-group-head">${escapeHtml(d.howNowHead)}</div>
+      <div class="how-group how-now">${now}</div>
+      <div class="how-group-head">${escapeHtml(d.howRegionsHead)}</div>
+      <div class="how-group how-pad"><div class="how-regions">${regions}</div></div>
+      <div class="how-group-foot">${escapeHtml(d.howRegionsSub)}</div>`;
+    body.querySelectorAll(".how-item-head").forEach((b) =>
+      b.addEventListener("click", () => {
+        const li = b.parentElement;
+        const open = !li.classList.contains("open");
+        li.classList.toggle("open", open);
+        b.setAttribute("aria-expanded", String(open));
+      }),
+    );
     $("how-title").textContent = d.howTitle;
     $("btn-how-done").textContent = d.howClose;
   }
