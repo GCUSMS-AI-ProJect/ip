@@ -92,7 +92,7 @@
       betaNoteTitle: "账号状态",
       betaNoteSub: "已开启完整云端研判；退出登录后仅保留本地检测",
       toastBetaJoined: "已登录",
-      aboutVersion: "版本 v1.4.0",
+      aboutVersion: "版本 v1.5.0",
       aboutTagline: "轻量跨平台代理安全与 AI 环境监测伴侣",
       aboutAuthor: "作者 GitHub",
       aboutRepo: "项目主页",
@@ -141,7 +141,7 @@
       clashFoundHint: (api) => api.startsWith("pipe://") ? "已自动识别 Clash 管道" : api.startsWith("unix://") ? "已自动识别 Clash Socket" : `已自动识别 ${api.replace("http://", "")}`,
       clashApiPh: "留空自动扫描 9090 / 9097 等常见端口",
       autostartTitle: "开机自动启动",
-      autostartSub: "静默常驻托盘，实时守护代理环境",
+      autostartSub: "开机自动运行，实时守护代理环境",
       intervalTitle: "自动同步间隔",
       intervalSub: "后台自动检测频率",
       themeTitle: "外观主题",
@@ -222,6 +222,8 @@
       tipMin: "最小化",
       tipPin: "窗口置顶 (Alt+L 唤出)",
       tipClose: "隐藏到托盘",
+      tipCloseMac: "隐藏窗口",
+      tipCloseLinux: "退出应用",
       toastPinnedWin: "已置顶窗口",
       toastUnpinnedWin: "已取消窗口置顶",
       historyTitle: "最近变动记录",
@@ -377,7 +379,7 @@
       betaNoteTitle: "Account Status",
       betaNoteSub: "Full cloud analysis enabled; signing out keeps local checks only",
       toastBetaJoined: "Signed in",
-      aboutVersion: "Version v1.4.0",
+      aboutVersion: "Version v1.5.0",
       aboutTagline: "Lightweight Proxy Guard & AI Network Monitor",
       aboutAuthor: "Author GitHub",
       aboutRepo: "Repository",
@@ -426,7 +428,7 @@
       clashFoundHint: (api) => api.startsWith("pipe://") ? "Detected Clash Pipe" : api.startsWith("unix://") ? "Detected Clash Socket" : `Detected ${api.replace("http://", "")}`,
       clashApiPh: "Auto-scans 9090 / 9097 etc. if blank",
       autostartTitle: "Launch at Startup",
-      autostartSub: "Stay silently in tray to guard your proxy",
+      autostartSub: "Launch quietly on login to guard your proxy",
       intervalTitle: "Sync Interval",
       intervalSub: "Background auto-check frequency",
       themeTitle: "Appearance",
@@ -507,6 +509,8 @@
       tipMin: "Minimize",
       tipPin: "Always on Top (Alt+L)",
       tipClose: "Hide to Tray",
+      tipCloseMac: "Hide Window",
+      tipCloseLinux: "Quit LumaIP",
       toastPinnedWin: "Pinned on top",
       toastUnpinnedWin: "Unpinned window",
       historyTitle: "Recent Events",
@@ -594,7 +598,7 @@
     auto_start: false,
     notify_on_risk: true,
     mask_ip: false,
-    theme: "system",
+    theme: "light",
     language: "zh",
     clash_api: "http://127.0.0.1:9090",
     clash_secret: "",
@@ -619,6 +623,7 @@
   let lastReport = null;
   let lastGuard = null;
   let latestUpdateInfo = null;
+  let appPlatform = "windows";
 
   const t = () => I18N[curLang()];
 
@@ -640,7 +645,14 @@
     setTip("btn-settings", d.tipSettings);
     setTip("btn-pin", d.tipPin);
     setTip("btn-min", d.tipMin);
-    setTip("btn-close", d.tipClose);
+    setTip(
+      "btn-close",
+      appPlatform === "linux"
+        ? d.tipCloseLinux || d.tipClose
+        : appPlatform === "darwin"
+          ? d.tipCloseMac || d.tipClose
+          : d.tipClose
+    );
     setTip("ip-value", d.tipCopyIp);
     setTip("btn-lock-ip", d.tipLock);
     setTip("btn-switch-node", d.tipSwitch);
@@ -650,7 +662,7 @@
     setText("#btn-switch-node", d.switchNode);
     setText("#btn-kill-conn", d.killConn);
     setText("#btn-open-web", d.openWeb);
-    setText("#btn-back", d.back);
+    setText("#btn-back-lbl", String(d.back || "").replace(/^‹\s*/, ""));
     setText(".settings-title", d.settingsTitle);
     setText("#footer-settings-lbl", d.settingsTitle);
     setText("#lbl-lang-title", d.langTitle);
@@ -672,10 +684,12 @@
     setText("#lbl-about-repo", d.aboutRepo);
     setText("#lbl-about-web", d.aboutWeb);
     setText("#lbl-about-update", d.updateLabel);
-    if ($("val-about-update") && !latestUpdateInfo) $("val-about-update").textContent = d.updateClick;
+    if ($("val-about-update") && !latestUpdateInfo) {
+      $("val-about-update").textContent = String(d.updateClick || "").replace(/\s*›$/, "");
+    }
     setText("#lbl-history-title", d.historyTitle);
     setText("#btn-clear-history", d.historyClear);
-    setText("#btn-pick-backup", d.pickNode);
+    setText("#btn-pick-backup-lbl", String(d.pickNode || "").replace(/\s*[▾⌄]$/, ""));
     setText("#node-pop-head", d.quickSwitchHead);
     setText("#pick-purest-label", d.pickPurest);
     setText("#lbl-hygiene-head", d.hygieneHead);
@@ -705,7 +719,7 @@
     setText("#lbl-auth-nick", d.authNickLbl);
     setText("#lbl-auth-account", d.authAccountLbl);
     setText("#acct-title", d.acctTitle);
-    setText("#btn-account-back", d.acctBack);
+    setText("#btn-account-back-lbl", String(d.acctBack || "").replace(/^‹\s*/, ""));
     setText("#pf-head-info", d.pfHeadInfo);
     setText("#lbl-pf-nick", d.pfNick);
     setText("#lbl-pf-email", d.pfEmail);
@@ -730,7 +744,7 @@
     }
     setText("#btn-save-settings", d.saveParams);
     setText(".coffee-title", d.coffeeTitle);
-    setText("#risk-card .label-xs", d.riskBannerTitle);
+    setText(".risk-card-title", d.riskBannerTitle);
 
     setText("#head-ai-title", d.aiAvail);
     setText("#head-privacy-title", d.privacyHead);
@@ -758,9 +772,6 @@
     setText("#lbl-kill-title", d.killTitle);
     setText("#lbl-kill-sub", d.killSub);
     setText("#lbl-autoswitch-title", d.autoSwitchTitle);
-    setText("#lbl-opacity-title", d.opacityTitle);
-    setText("#lbl-opacity-sub", d.opacitySub);
-    updateOpacityLabel();
     setText("#lbl-autoswitch-sub", d.autoSwitchSub);
     setText("#lbl-ipv6-title", d.ipv6Title);
     setText("#lbl-ipv6-sub", d.ipv6Sub);
@@ -780,9 +791,9 @@
         ? `${renderFlagSvg(cc)}<span>${escapeHtml(countryName(cc, cc))}</span>`
         : `<span>${escapeHtml(d.regAny)}</span>`;
     });
-    setText("#lbl-how-title", d.howTitle);
+    setTip("btn-how", d.tipHow);
     const howBtn = $("btn-how");
-    if (howBtn) { howBtn.title = d.tipHow; howBtn.setAttribute("aria-label", d.tipHow); }
+    if (howBtn) howBtn.setAttribute("aria-label", d.tipHow);
     if (!$("how-overlay")?.classList.contains("hidden")) renderHowSheet();
 
     const netCard = document.querySelector("#spane-network .list-card");
@@ -843,25 +854,7 @@
   }
 
   function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme || "system");
-  }
-
-  // Window opacity (Preferences): the window itself is transparent, the panel and cards use this
-  // alpha, so the screen behind the app shows through. 100 = solid.
-  function opacityValue() {
-    const v = Math.round(Number(settings.window_opacity));
-    return v >= 30 && v <= 100 ? v : 85;
-  }
-  function updateOpacityLabel() {
-    const v = opacityValue();
-    const out = $("opacity-value");
-    if (out) out.textContent = v >= 100 ? t().opacitySolid : `${v}%`;
-    const range = $("set-opacity");
-    if (range) range.style.setProperty("--pct", `${((v - 30) / 70) * 100}%`);
-  }
-  function applyOpacity() {
-    document.documentElement.style.setProperty("--glass-a", String(opacityValue() / 100));
-    updateOpacityLabel();
+    document.documentElement.setAttribute("data-theme", theme || "light");
   }
 
   // Live feedback while a check runs: the shell gets .is-syncing (sliding line, scanning orb ring,
@@ -930,18 +923,6 @@
   }
 
   const SLOW_LATENCY_MS = 800;
-
-  // Window-edge neon frame color follows the live score (spec status palette).
-  const FRAME_RGB = {
-    "is-good": "52, 199, 89",
-    "is-ok": "10, 132, 255",
-    "is-warn": "255, 159, 10",
-    "is-bad": "255, 69, 58",
-    local: "10, 132, 255",
-  };
-  function setFrameTone(tone) {
-    document.documentElement.style.setProperty("--frame-rgb", FRAME_RGB[tone] || FRAME_RGB["is-ok"]);
-  }
 
   // Country name in the UI language (backend sends Chinese names regardless of language).
   function countryName(cc, fallback) {
@@ -1030,28 +1011,15 @@
     }
   }
 
-  // "How the checks work" sheet: method per check, this round's AI results, restricted regions.
+  // "Check rules" sheet: clean numbered accordion items, this round's AI results, restricted regions.
   const AI_SITES = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"], ["grok", "Grok"], ["openrouter", "OpenRouter"]];
-  // Settings-app style icon tiles for the rule rows, in howItems order: [tile colour, glyph].
-  const HOW_ICONS = [
-    ["#0a84ff", `<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/>`],
-    ["#af52de", `<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`],
-    ["#ff9500", `<path d="M3 12h3l3-7 4 14 3-7h5"/>`],
-    ["#30b0c7", `<path d="M6 3v6a6 6 0 0 0 6 6h6"/><path d="M15 12l3 3-3 3"/><path d="M6 21v-4"/>`],
-    ["#5856d6", `<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/>`],
-    ["#ff2d55", `<path d="M5 12a7 7 0 0 1 14 0"/><path d="M8.5 12a3.5 3.5 0 0 1 7 0"/><path d="M12 12v9"/>`],
-    ["#34c759", `<path d="M4 7h16M4 12h16M4 17h10"/>`],
-    ["#ff3b30", `<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>`],
-    ["#8e8e93", `<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>`],
-  ];
   function renderHowSheet() {
     const d = t();
     const body = $("how-body");
     if (!body) return;
     const items = d.howItems
       .map((x, i) => {
-        const [color, glyph] = HOW_ICONS[i] || HOW_ICONS[HOW_ICONS.length - 1];
-        return `<li class="how-item${i === 0 ? " open" : ""}"><button type="button" class="how-item-head" aria-expanded="${i === 0}"><span class="how-ico" style="--ico:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg></span><span class="how-item-t">${escapeHtml(x.t)}</span><svg class="how-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="how-item-d"><div>${escapeHtml(x.d)}</div></div></li>`;
+        return `<li class="how-item${i === 0 ? " open" : ""}"><button type="button" class="how-item-head" aria-expanded="${i === 0}"><span class="how-num tabular">${i + 1}</span><span class="how-item-t">${escapeHtml(x.t)}</span><svg class="how-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button><div class="how-item-d"><div>${escapeHtml(x.d)}</div></div></li>`;
       })
       .join("");
     const plats = lastReport?.platforms || null;
@@ -1182,7 +1150,6 @@
       if ($("geo-asn-chip")) $("geo-asn-chip").classList.add("hidden");
       const orb = $("score-orb");
       if (orb) orb.className = "score-orb is-bad";
-      setFrameTone("is-bad");
       if ($("orb-num")) $("orb-num").textContent = "!";
       if ($("orb-label")) $("orb-label").textContent = d.errLabel;
       if ($("orb-ring")) $("orb-ring").setAttribute("stroke-dashoffset", "144.51");
@@ -1257,7 +1224,6 @@
     if (local) {
       // No purity score without the cloud verdict: neutral orb instead of a fake "0".
       if (orb) orb.className = "score-orb is-idle";
-      setFrameTone("local");
       if ($("orb-num")) $("orb-num").textContent = "--";
       if ($("orb-label")) $("orb-label").textContent = d.localLabel;
       if (ring) ring.setAttribute("stroke-dashoffset", "144.51");
@@ -1273,7 +1239,6 @@
         cls = "is-ok"; label = d.gradeOk;
       }
       if (orb) orb.className = `score-orb ${cls}`;
-      setFrameTone(cls);
       if ($("orb-num")) $("orb-num").textContent = String(score);
       if ($("orb-label")) $("orb-label").textContent = label;
       if (ring) {
@@ -1443,7 +1408,7 @@
   let guardExpanded = false;
   function applyGuardExpanded() {
     $("guard-bar")?.classList.toggle("is-expanded", guardExpanded);
-    $("guard-detail-list")?.classList.toggle("hidden", !guardExpanded);
+    $("guard-detail-wrap")?.classList.toggle("is-open", guardExpanded);
     $("guard-toggle")?.setAttribute("aria-expanded", String(guardExpanded));
   }
 
@@ -1590,9 +1555,7 @@
     $("set-backup-node").value = settings.backup_node || "";
     $("set-backup-node").title = settings.backup_node || "";
     setSegValue("seg-interval", settings.interval_seconds || 30, true);
-    setSegValue("seg-theme", settings.theme || "system", true);
-    if ($("set-opacity")) $("set-opacity").value = String(opacityValue());
-    updateOpacityLabel();
+    setSegValue("seg-theme", settings.theme || "light", true);
     setSegValue("seg-lang", curLang(), true);
     setSegValue("seg-sensitivity", settings.min_health_score || 65, true);
     renderRegionChips();
@@ -1890,16 +1853,6 @@
     $("set-autoswitch")?.addEventListener("change", (e) => {
       autoSaveSettings({ auto_switch_node: Boolean(e.target.checked) });
     });
-    // Opacity slider: the window follows the thumb live; the value is saved when it is released.
-    $("set-opacity")?.addEventListener("input", (e) => {
-      settings.window_opacity = Number(e.target.value);
-      applyOpacity();
-    });
-    $("set-opacity")?.addEventListener("change", (e) => {
-      settings.window_opacity = Number(e.target.value);
-      applyOpacity();
-      autoSaveSettings({ window_opacity: settings.window_opacity });
-    });
     $("set-ipv6leak")?.addEventListener("change", (e) => {
       const on = Boolean(e.target.checked);
       settings.check_ipv6_leak = on;
@@ -2004,7 +1957,8 @@
       }
     });
     $("row-dns")?.addEventListener("click", () => {
-      $("dns-detail-row")?.classList.toggle("hidden");
+      const open = $("dns-detail-wrap")?.classList.toggle("is-open");
+      $("dns-chev")?.classList.toggle("is-open", Boolean(open));
     });
     $("btn-flush-dns")?.addEventListener("click", async () => {
       try {
@@ -2392,7 +2346,7 @@
       if (info.has_update) {
         $("btn-settings")?.classList.add("has-update");
         if (valEl) {
-          valEl.textContent = t().updateAvail(info.latest_version);
+          valEl.textContent = String(t().updateAvail(info.latest_version) || "").replace(/\s*›$/, "");
           valEl.classList.add("is-update");
         }
       } else {
@@ -2403,68 +2357,12 @@
         }
       }
     } catch (_) {
-      if (!silent && valEl) valEl.textContent = t().updateClick;
+      if (!silent && valEl) valEl.textContent = String(t().updateClick || "").replace(/\s*›$/, "");
     }
-  }
-
-  // iOS Settings-style icon tiles on preference rows, keyed by the control inside each row.
-  const SET_ICONS = {
-    "set-autostart": ["#34c759", `<path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/>`],
-    "seg-interval": ["#0a84ff", `<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`],
-    "seg-theme": ["#5856d6", `<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>`],
-    "set-opacity": ["#30b0c7", `<rect x="3.5" y="3.5" width="12" height="12" rx="2.5"/><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" fill="currentColor" fill-opacity="0.35"/>`],
-    "seg-lang": ["#007aff", `<path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5 6.5M11 6c-.6 3.5-3 6.5-6 8"/><path d="M12.5 20l3.5-8 3.5 8M13.8 17h4.4"/>`],
-    "set-notify": ["#ff3b30", `<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>`],
-    "seg-sensitivity": ["#ff9500", `<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3.5-5"/>`],
-    "set-autokill": ["#ff3b30", `<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>`],
-    "set-autoswitch": ["#34c759", `<path d="M4 8h13l-3-3M20 16H7l3 3"/>`],
-    "set-ipv6leak": ["#af52de", `<circle cx="12" cy="5.5" r="2"/><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="18" r="2"/><path d="M11 7.3L6.5 16.2M13 7.3l4.5 8.9M7.5 18h9"/>`],
-    "region-chips": ["#0a84ff", `<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>`],
-    "set-aisplit": ["#ff2d55", `<path d="M12 21v-7M12 14L6 6M12 14l6-8M4 6h4M16 6h4"/>`],
-    "set-localdns": ["#5856d6", `<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/>`],
-    "set-autoflush": ["#30b0c7", `<path d="M20 12a8 8 0 1 1-2.3-5.6L20 9"/><path d="M20 4v5h-5"/>`],
-    "set-envproxy": ["#8e8e93", `<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 10l3 2.5-3 2.5M13 15h4"/>`],
-    "set-checktz": ["#ff9500", `<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.3 5.2 3.3 8.5s-1 6.1-3.3 8.5"/>`],
-    "set-check-proxyhdr": ["#a2845e", `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>`],
-    "set-strict-native": ["#34c759", `<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>`],
-    "set-backup-node": ["#ff9500", `<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>`],
-    "set-clash-api": ["#0a84ff", `<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>`],
-    "set-clash-secret": ["#8e8e93", `<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M18.5 4.5L21 7"/>`],
-    "btn-check-update": ["#0a84ff", `<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8M8.5 12.5L12 16l3.5-3.5"/>`],
-  };
-  const LINK_ICONS = [
-    ["#8e8e93", `<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>`],
-    ["#636366", `<path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/>`],
-    ["#30b0c7", `<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.3 5.2 3.3 8.5s-1 6.1-3.3 8.5c-2.3-2.4-3.3-5.2-3.3-8.5s1-6.1 3.3-8.5z"/>`],
-  ];
-  function setIcoHtml([color, glyph]) {
-    return `<span class="how-ico set-ico" style="--ico:${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg></span>`;
-  }
-  function decorateSettingsRows() {
-    const place = (row, ico) => {
-      if (!row || row.querySelector(":scope > .set-ico, :scope > .row-head-inline > .set-ico")) return;
-      row.classList.add("has-ico");
-      let host = row;
-      if (row.classList.contains("stack")) {
-        host = row.querySelector(":scope > .row-head-inline");
-        if (!host) {
-          // Title-only stacked row: give it a header line so the tile sits beside the title.
-          host = document.createElement("div");
-          host.className = "row-head-inline";
-          row.prepend(host);
-          const title = row.querySelector(":scope > .row-title");
-          if (title) host.append(title);
-        }
-      }
-      host.insertAdjacentHTML("afterbegin", setIcoHtml(ico));
-    };
-    for (const [id, ico] of Object.entries(SET_ICONS)) place($(id)?.closest(".list-row"), ico);
-    document.querySelectorAll("#settings-view .about-link-row[data-url]").forEach((row, i) => place(row, LINK_ICONS[i % LINK_ICONS.length]));
   }
 
   async function boot() {
     initAppleTooltips();
-    decorateSettingsRows();
     bindUI();
     if (window.runtime?.EventsOn) {
       window.runtime.EventsOn("prism:syncing", (flag) => setSpinning(flag));
@@ -2483,19 +2381,20 @@
     }
     setTimeout(() => runUpdateCheck(true), 5000);
     try {
+      const plat = await goApp()?.GetPlatform();
+      if (plat) appPlatform = plat;
+    } catch (_) {}
+    try {
       const s = await goApp()?.GetSettings();
       if (s) {
         settings = s;
         applyTheme(settings.theme);
-        applyOpacity();
         syncMaskIcon();
       }
       applyLanguage();
       updateAuthGate();
       const prev = await goApp()?.GetLastReport();
       if (prev && (prev.ok || prev.error)) renderReport(prev);
-      // A finished report means the startup check is done (its "syncing" events may have fired
-      // before this page subscribed); otherwise keep the live indicator running until it ends.
       setSpinning(!(prev && (prev.ok || prev.error)));
       const gs = await goApp()?.GetGuardStatus();
       if (gs) renderGuardStatus(gs);

@@ -23,10 +23,9 @@ import (
 	"prism-mini/internal/probes"
 	"prism-mini/internal/proxy"
 	"prism-mini/internal/tray"
-	"prism-mini/internal/winfx"
 )
 
-const AppVersion = "1.4.0"
+const AppVersion = "1.5.0"
 
 type PureNodeResult struct {
 	Node      string `json:"node"`
@@ -91,18 +90,19 @@ func (a *App) startup(ctx context.Context) {
 		Lang:     cfg.Language,
 	})
 	a.hotkeyLst = hotkey.Start(a.ToggleWindow)
-	go winfx.ClearChrome() // Windows: see-through window, no OS corners/border/blur
 
 	// Initial sync immediately on launch + periodic background sync
 	go a.SyncNow()
 	go a.backgroundLoop()
 }
 
+func (a *App) GetPlatform() string {
+	return goruntime.GOOS
+}
+
 func (a *App) beforeClose(ctx context.Context) (prevent bool) {
-	// macOS: the red close button already hides the whole app (Wails HideWindowOnClose), so this
-	// hook only runs for a real quit (Cmd+Q / app menu). There is no tray there, so blocking it
-	// would leave LumaIP impossible to quit.
-	if a.quitting || goruntime.GOOS == "darwin" {
+	// macOS & Linux have no mandatory system tray icon: let real close/quit exit cleanly.
+	if a.quitting || goruntime.GOOS == "darwin" || goruntime.GOOS == "linux" {
 		return false
 	}
 	a.mu.Lock()
@@ -169,12 +169,17 @@ func (a *App) HideWindow() {
 	if a.ctx == nil {
 		return
 	}
+	if goruntime.GOOS == "linux" {
+		// Linux portable build runs without a tray icon: close button exits cleanly.
+		a.QuitApp()
+		return
+	}
 	a.mu.Lock()
 	a.visible = false
 	a.mu.Unlock()
 	if goruntime.GOOS == "darwin" {
 		// Hide the app (like Cmd+H) rather than just the window: clicking the Dock icon then
-		// brings it back. A merely hidden window has no way back on macOS (no tray, no hotkey).
+		// brings it back.
 		wruntime.Hide(a.ctx)
 		return
 	}

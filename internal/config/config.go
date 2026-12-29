@@ -46,8 +46,8 @@ func DefaultSettings() Settings {
 		AutoStart:       false,
 		NotifyOnRisk:    true,
 		MaskIP:          false,
-		Theme:           "system",
-		WindowOpacity:   85,
+		Theme:           "light",
+		WindowOpacity:   100,
 		Language:        "zh",
 		ClashAPI:        "http://127.0.0.1:9090",
 		ClashSecret:     "",
@@ -113,7 +113,6 @@ func (s *Store) load() {
 		}
 		cfg.WindowOpacity = normOpacity(cfg.WindowOpacity)
 		cfg.Language = NormLanguage(cfg.Language)
-		cfg.Language = NormLanguage(cfg.Language)
 		if cfg.AllowedRegions == nil {
 			cfg.AllowedRegions = []string{}
 		}
@@ -155,11 +154,11 @@ func (s *Store) Save(cfg Settings) error {
 	return os.WriteFile(s.path, data, 0o644)
 }
 
-// normOpacity keeps the window opacity inside the slider range (30-100%); 0 or junk -> 85.
+// normOpacity keeps the legacy window_opacity field within valid bounds.
 func normOpacity(v int) int {
 	switch {
 	case v <= 0:
-		return 85
+		return 100
 	case v < 30:
 		return 30
 	case v > 100:

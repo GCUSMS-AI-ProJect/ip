@@ -6,6 +6,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -31,11 +32,20 @@ func NewHTTPClient(rawBase string, timeout time.Duration) (*http.Client, string)
 func discoverRuntimeSockets() []string {
 	globs := []string{
 		"/tmp/verge/*.sock",
+		"/tmp/verge-mihomo*.sock",
 		"/tmp/mihomo*.sock",
 		"/tmp/sparkle*.sock",
 		"/tmp/clash*.sock",
 		"/tmp/flclash*.sock",
 		"/var/tmp/verge*.sock",
+	}
+	if xdg := strings.TrimSpace(os.Getenv("XDG_RUNTIME_DIR")); xdg != "" {
+		globs = append(globs,
+			filepath.Join(xdg, "verge*.sock"),
+			filepath.Join(xdg, "mihomo*.sock"),
+			filepath.Join(xdg, "clash*.sock"),
+			filepath.Join(xdg, "sparkle*.sock"),
+		)
 	}
 	var out []string
 	for _, g := range globs {

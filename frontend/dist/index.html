@@ -1,21 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LumaIP</title>
-  <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
-  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div class="shell is-syncing" id="shell">
-    <!-- Window-edge neon frame: tinted by the live score; a light sweeps around it while checking -->
-    <div class="score-frame" id="score-frame" aria-hidden="true">
-      <div class="frame-ring"></div>
-      <div class="frame-glow"><div class="frame-ring"></div></div>
-    </div>
-    <!-- Top Bar -->
+    <!-- Top Bar (integrated draggable titlebar for frameless window) -->
     <header class="topbar">
       <div class="brand">
         <img class="brand-logo" src="./assets/logo.png" alt="LumaIP" />
@@ -25,19 +18,18 @@
         </div>
       </div>
       <div class="top-actions">
-        <!-- Always-visible account entry: "登录" pill when signed out, avatar initial when signed in -->
         <button type="button" class="account-btn" id="btn-account" title="登录 / 注册">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span id="account-btn-label">登录</span>
         </button>
-        <button class="icon-btn win-btn" id="btn-pin" title="窗口置顶 (Alt+L 唤出)" aria-label="窗口置顶">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg>
+        <button type="button" class="icon-btn win-btn" id="btn-pin" title="窗口置顶 (Alt+L 唤出)" aria-label="窗口置顶">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg>
         </button>
-        <button class="icon-btn win-btn" id="btn-min" title="最小化" aria-label="最小化">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+        <button type="button" class="icon-btn win-btn" id="btn-min" title="最小化" aria-label="最小化">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg>
         </button>
-        <button class="icon-btn win-btn is-close" id="btn-close" title="隐藏到托盘" aria-label="隐藏到托盘">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/></svg>
+        <button type="button" class="icon-btn win-btn is-close" id="btn-close" title="隐藏到托盘" aria-label="隐藏到托盘">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/></svg>
         </button>
       </div>
     </header>
@@ -51,19 +43,20 @@
             <div class="hero-label-row">
               <div class="label-xs">当前出口 IP</div>
               <div class="hero-tools">
-                <button class="hero-tool-btn" id="btn-mask" title="隐藏 / 显示 IP" aria-label="隐藏 IP">
-                  <svg class="ic-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="ic-eye-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+                <button type="button" class="hero-tool-btn" id="btn-mask" title="隐藏 / 显示 IP" aria-label="隐藏 IP">
+                  <svg class="ic-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="ic-eye-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
                 </button>
-                <button class="hero-tool-btn" id="btn-sync" title="立即刷新" aria-label="立即刷新">
-                  <svg class="spin-target" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="refresh-grad" x1="4" y1="18" x2="20" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity="0.12"/><stop offset="0.55" stop-color="currentColor" stop-opacity="0.65"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01L20.5 8.5" stroke="url(#refresh-grad)"/><path d="M20.5 3.5v5h-5" stroke="currentColor"/></svg>
+                <button type="button" class="hero-tool-btn" id="btn-sync" title="立即刷新" aria-label="立即刷新">
+                  <svg class="spin-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01L20.5 8.5"/><polyline points="20.5 3.5 20.5 8.5 15.5 8.5"/></svg>
                 </button>
-                <button class="hero-tool-btn" id="btn-how" title="检测规则" aria-label="检测规则">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5"/><path d="M12 7.7h.01"/></svg>
+                <button type="button" class="hero-tool-btn" id="btn-how" title="检测规则" aria-label="检测规则">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5"/><path d="M12 7.7h.01"/></svg>
                 </button>
               </div>
             </div>
-            <button class="ip-display tabular" id="ip-value" title="点击复制 IP">检测中...</button>
+            <button type="button" class="ip-display tabular" id="ip-value" title="点击复制 IP">检测中...</button>
           </div>
+
           <div class="score-orb-wrap">
             <button type="button" class="score-orb is-idle" id="score-orb" title="点击查看评分明细">
               <svg class="orb-svg" viewBox="0 0 56 56" aria-hidden="true">
@@ -77,51 +70,56 @@
               </div>
             </button>
             <div class="score-popover hidden" id="score-popover">
-              <div class="node-pop-head"><span id="score-pop-title">健康评分明细</span></div>
+              <div class="pop-head"><span id="score-pop-title">健康评分明细</span></div>
               <div class="score-pop-list" id="score-pop-list"></div>
               <div class="score-pop-login hidden" id="score-pop-login">
                 <span id="score-pop-login-text">登录后查看完整评分明细</span>
-                <button type="button" class="local-notice-btn" id="btn-score-login">登录 / 注册</button>
+                <button type="button" class="mini-accent-btn" id="btn-score-login">登录 / 注册</button>
               </div>
             </div>
           </div>
         </div>
+
         <div class="geo-tags" id="geo-tags">
           <span class="geo-chip" id="geo-loc-chip"><span class="flag-slot" id="geo-flag"></span><span id="geo-loc-text">正在识别归属地...</span></span>
           <span class="geo-chip is-asn tabular hidden" id="geo-asn-chip"></span>
           <span class="geo-chip is-badge hidden" id="geo-type-chip"></span>
           <span class="geo-chip is-badge hidden" id="geo-native-chip"></span>
         </div>
+
         <div class="proxy-pill-wrap">
           <div class="proxy-pill" id="proxy-pill">
             <button type="button" class="proxy-left proxy-node-btn" id="proxy-node-trigger" title="检测到 Clash 时可点击快速切换节点">
               <span class="proxy-dot"></span>
               <span id="proxy-label">正在检测本机代理环境...</span>
-              <svg class="proxy-chev hidden" id="proxy-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+              <svg class="proxy-chev hidden" id="proxy-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <button type="button" class="lock-mini-btn" id="btn-lock-ip" title="记住当前好用的 IP，一旦线路偷偷变了立刻提醒你">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
               <span id="lock-ip-label">固定IP</span>
             </button>
           </div>
           <div class="node-popover hidden" id="node-popover">
-            <div class="node-pop-head">
+            <div class="pop-head">
               <span id="node-pop-head">快速切换节点</span>
-              <button type="button" class="purest-btn" id="btn-pick-purest"><svg class="purest-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span id="pick-purest-label">择优节点</span></button>
+              <button type="button" class="purest-btn" id="btn-pick-purest">
+                <svg class="purest-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                <span id="pick-purest-label">择优节点</span>
+              </button>
             </div>
             <div class="node-pop-list" id="node-pop-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- Local-mode notice (not signed in / cloud unreachable): explains missing checks + next step -->
+      <!-- Local-mode notice -->
       <section class="card local-notice hidden" id="local-notice">
         <span class="local-notice-dot"></span>
         <span class="local-notice-text" id="local-notice-text"></span>
-        <button type="button" class="local-notice-btn" id="btn-local-cta" data-action="login">登录 / 注册</button>
+        <button type="button" class="mini-accent-btn" id="btn-local-cta" data-action="login">登录 / 注册</button>
       </section>
 
-      <!-- Active Defense Alert Bar (only shown on warn / critical or active intervention) -->
+      <!-- Active Defense Alert Bar -->
       <section class="card guard-bar is-safe hidden" id="guard-bar">
         <div class="guard-top">
           <button type="button" class="guard-status" id="guard-toggle" aria-expanded="false">
@@ -130,7 +128,7 @@
               <span class="guard-title-row">
                 <span class="guard-title" id="guard-title">主动防御守护中</span>
                 <span class="guard-more hidden" id="guard-more"></span>
-                <svg class="guard-chev hidden" id="guard-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                <svg class="guard-chev hidden" id="guard-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
               </span>
               <span class="guard-headline" id="guard-headline"></span>
             </span>
@@ -140,15 +138,17 @@
             <button type="button" class="guard-btn is-danger hidden" id="btn-kill-conn" title="马上断开当前所有代理连接，防止暴露真实位置">立即断连</button>
           </div>
         </div>
-        <ul class="guard-detail-list hidden" id="guard-detail-list"></ul>
+        <div class="collapse-wrap" id="guard-detail-wrap">
+          <ul class="guard-detail-list" id="guard-detail-list"></ul>
+        </div>
         <div class="guard-action-log hidden" id="guard-action-log"></div>
       </section>
 
-      <!-- AI Compact Grouped List -->
+      <!-- AI Nodes Availability Card -->
       <section class="card list-card ai-list-card">
         <div class="card-head-row">
           <span class="card-head-title" id="head-ai-title">AI 节点可用性</span>
-          <span class="section-meta" id="ai-split-meta">直连探测</span>
+          <span class="section-meta" id="ai-split-meta">统一出口</span>
         </div>
         <div class="list-row ai-row" id="tile-claude">
           <div class="ai-row-left">
@@ -210,9 +210,14 @@
         </div>
         <div class="list-row is-expandable" id="row-dns" title="点击展开全部 DNS 解析器明细">
           <span class="row-title">DNS 泄露</span>
-          <span class="pill is-idle" id="val-dns">检测中</span>
+          <span class="row-right-inline">
+            <span class="pill is-idle" id="val-dns">检测中</span>
+            <svg class="row-chev" id="dns-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
         </div>
-        <div class="dns-detail-row hidden" id="dns-detail-row"></div>
+        <div class="collapse-wrap" id="dns-detail-wrap">
+          <div class="dns-detail-row" id="dns-detail-row"></div>
+        </div>
         <div class="list-row">
           <span class="row-title">UDP / STUN 泄露</span>
           <span class="pill is-idle" id="val-udp">检测中</span>
@@ -235,43 +240,46 @@
         </div>
       </section>
 
-      <!-- Active Risks Banner (only shown when risks exist) -->
+      <!-- Active Risks Banner -->
       <section class="card risk-card hidden" id="risk-card">
-        <div class="label-xs" style="color:var(--orange);margin-bottom:6px;">当前风险提示</div>
+        <div class="risk-card-title">当前风险提示</div>
         <ul class="risk-list" id="risk-list"></ul>
       </section>
     </main>
 
-    <!-- Settings View (Apple / Dual-Column Left-Sidebar Categories) -->
+    <!-- Settings View -->
     <main class="content settings-shell hidden" id="settings-view">
-      <div class="settings-head">
-        <button class="text-btn" id="btn-back">‹ 返回</button>
+      <div class="subpage-head">
+        <button type="button" class="back-btn" id="btn-back">
+          <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span id="btn-back-lbl">返回</span>
+        </button>
         <span class="settings-title">偏好设置</span>
-        <span style="width:44px;"></span>
+        <span class="head-spacer" aria-hidden="true"></span>
       </div>
 
       <div class="settings-split">
-        <!-- Left Category Rail -->
+        <!-- Left Category Rail (single-line labels, restrained monochrome icons) -->
         <aside class="settings-nav" id="settings-nav" role="tablist">
           <span class="snav-indicator" id="snav-indicator" aria-hidden="true"></span>
           <button type="button" class="snav-btn active" data-spane="general">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
             <span id="snav-lbl-general">常规</span>
           </button>
           <button type="button" class="snav-btn" data-spane="guard">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
             <span id="snav-lbl-guard">防御</span>
           </button>
           <button type="button" class="snav-btn" data-spane="network">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             <span id="snav-lbl-network">连接</span>
           </button>
           <button type="button" class="snav-btn" data-spane="support">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
             <span id="snav-lbl-support">喝咖啡</span>
           </button>
           <button type="button" class="snav-btn" data-spane="about">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             <span id="snav-lbl-about">关于</span>
           </button>
         </aside>
@@ -284,7 +292,7 @@
               <div class="list-row">
                 <div>
                   <div class="row-title">开机自动启动</div>
-                  <div class="row-sub">静默常驻托盘，实时守护代理环境</div>
+                  <div class="row-sub">静默常驻，实时守护代理环境</div>
                 </div>
                 <label class="apple-switch">
                   <input type="checkbox" id="set-autostart" />
@@ -311,31 +319,21 @@
                 </div>
                 <div class="seg-control" id="seg-theme" role="radiogroup" aria-label="外观主题">
                   <span class="seg-thumb" aria-hidden="true"></span>
-                  <button type="button" class="seg-btn active" data-val="system">跟随系统</button>
-                  <button type="button" class="seg-btn" data-val="light">浅色</button>
+                  <button type="button" class="seg-btn" data-val="system">跟随系统</button>
+                  <button type="button" class="seg-btn active" data-val="light">浅色</button>
                   <button type="button" class="seg-btn" data-val="dark">深色</button>
                 </div>
               </div>
               <div class="list-row stack">
                 <div class="row-head-inline">
-                  <div class="row-title" id="lbl-opacity-title">窗口透明度</div>
-                  <div class="row-sub" id="lbl-opacity-sub">透过软件看到背后的屏幕</div>
-                </div>
-                <div class="opacity-slider">
-                  <input type="range" id="set-opacity" min="30" max="100" step="1" value="85" aria-label="窗口透明度" />
-                  <span class="opacity-value tabular" id="opacity-value">85%</span>
-                </div>
-              </div>
-              <div class="list-row stack">
-                <div class="row-head-inline">
                   <div class="row-title" id="lbl-lang-title">界面语言</div>
-                  <div class="row-sub" id="lbl-lang-sub">中英切换</div>
+                  <div class="row-sub" id="lbl-lang-sub">切换语言</div>
                 </div>
                 <div class="seg-control" id="seg-lang" role="radiogroup" aria-label="界面语言">
                   <span class="seg-thumb" aria-hidden="true"></span>
                   <button type="button" class="seg-btn active" data-val="zh">简体</button>
                   <button type="button" class="seg-btn" data-val="zh-TW">繁體</button>
-                  <button type="button" class="seg-btn" data-val="en">English</button>
+                  <button type="button" class="seg-btn" data-val="en">EN</button>
                   <button type="button" class="seg-btn" data-val="ja">日本語</button>
                   <button type="button" class="seg-btn" data-val="ko">한국어</button>
                 </div>
@@ -343,7 +341,7 @@
             </div>
           </div>
 
-          <!-- Pane 2: Active Defense (ordered top-to-bottom by priority) -->
+          <!-- Pane 2: Active Defense -->
           <div class="spane" id="spane-guard">
             <div class="spane-stack">
               <div class="card list-card" id="guard-card-core">
@@ -511,11 +509,14 @@
 
           <!-- Pane 3: Connection & Params -->
           <div class="spane" id="spane-network">
-            <div class="card list-card">
+            <div class="card list-card network-card">
               <div class="list-row stack backup-picker-row">
                 <div class="row-head-inline">
-                  <div class="row-title">优先切换的备用线路名（选填）</div>
-                  <button type="button" class="text-btn pick-node-btn" id="btn-pick-backup">选择节点 ▾</button>
+                  <div class="row-title">优先切换的备用线路名</div>
+                  <button type="button" class="text-btn pick-node-btn" id="btn-pick-backup">
+                    <span id="btn-pick-backup-lbl">选择节点</span>
+                    <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
                 </div>
                 <input class="apple-input" id="set-backup-node" placeholder="填你最稳的节点名，不填就自动换下一条" />
                 <div class="node-popover backup-pop hidden" id="backup-node-popover">
@@ -524,7 +525,7 @@
               </div>
               <div class="list-row stack">
                 <div class="row-head-inline">
-                  <div class="row-title">Clash / Mihomo 控制地址（可选）</div>
+                  <div class="row-title">Clash / Mihomo 控制地址</div>
                   <div class="row-sub" id="clash-detect-hint">支持自动探测</div>
                 </div>
                 <input class="apple-input" id="set-clash-api" placeholder="留空自动扫描 9090 / 9097 等常见端口" />
@@ -534,12 +535,12 @@
                 <input class="apple-input" type="password" id="set-clash-secret" placeholder="未设置密钥可留空" />
               </div>
             </div>
-            <button class="primary-btn" id="btn-save-settings" style="margin-top:10px;">保存参数配置</button>
+            <button type="button" class="primary-btn" id="btn-save-settings">保存参数配置</button>
           </div>
 
           <!-- Pane 4: Support / Coffee -->
           <div class="spane" id="spane-support">
-            <div class="coffee-box">
+            <div class="card coffee-card">
               <div class="coffee-qr-frame">
                 <img class="coffee-qr-img" src="./assets/coffee-qr.png" alt="请小明喝咖啡" />
               </div>
@@ -547,30 +548,42 @@
             </div>
           </div>
 
-          <!-- Pane 5: About (Apple Style) -->
+          <!-- Pane 5: About -->
           <div class="spane" id="spane-about">
             <div class="about-hero">
               <img class="about-logo" src="./assets/logo.png" alt="LumaIP" />
               <div class="about-name">LumaIP</div>
-              <div class="about-version tabular" id="about-version">版本 v1.4.0</div>
+              <div class="about-version tabular" id="about-version">版本 v1.5.0</div>
               <div class="about-tagline" id="about-tagline">轻量跨平台代理安全与 AI 环境监测伴侣</div>
             </div>
             <div class="card list-card about-links">
               <button type="button" class="list-row about-link-row" id="btn-check-update">
                 <span class="row-title" id="lbl-about-update">检查更新</span>
-                <span class="about-link-val" id="val-about-update">点击检查 ›</span>
+                <span class="about-link-right">
+                  <span class="about-link-val" id="val-about-update">点击检查</span>
+                  <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
               </button>
               <button type="button" class="list-row about-link-row" data-url="https://github.com/GCUSMS-AI-ProJect">
                 <span class="row-title" id="lbl-about-author">作者 GitHub</span>
-                <span class="about-link-val">GCUSMS-AI-ProJect ›</span>
+                <span class="about-link-right">
+                  <span class="about-link-val">GCUSMS-AI-ProJect</span>
+                  <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
               </button>
               <button type="button" class="list-row about-link-row" data-url="https://github.com/GCUSMS-AI-ProJect/ip">
                 <span class="row-title" id="lbl-about-repo">项目主页</span>
-                <span class="about-link-val">GCUSMS-AI-ProJect/ip ›</span>
+                <span class="about-link-right">
+                  <span class="about-link-val">GCUSMS-AI-ProJect/ip</span>
+                  <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
               </button>
               <button type="button" class="list-row about-link-row" data-url="https://ip.workstudioai.top">
                 <span class="row-title" id="lbl-about-web">在线官网</span>
-                <span class="about-link-val">ip.workstudioai.top ›</span>
+                <span class="about-link-right">
+                  <span class="about-link-val">ip.workstudioai.top</span>
+                  <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
               </button>
             </div>
             <div class="about-foot" id="about-foot">© 2026 LumaIP · 免费开源</div>
@@ -579,19 +592,22 @@
       </div>
     </main>
 
-    <!-- Account: standalone page (sign in / sign up, then personal profile) -->
+    <!-- Account Page -->
     <main class="content account-shell hidden" id="account-view">
-      <div class="settings-head">
-        <button class="text-btn" id="btn-account-back">‹ 返回</button>
+      <div class="subpage-head">
+        <button type="button" class="back-btn" id="btn-account-back">
+          <svg class="chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span id="btn-account-back-lbl">返回</span>
+        </button>
         <span class="acct-title" id="acct-title">账号</span>
-        <span style="width:44px;"></span>
+        <span class="head-spacer" aria-hidden="true"></span>
       </div>
 
       <!-- Signed out -->
       <section class="card acct-card" id="account-guest">
         <div class="acct-hero">
           <div class="acct-avatar is-guest" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
           <div class="acct-hero-title" id="auth-title">登录 LumaIP</div>
           <div class="acct-hero-sub" id="auth-sub"></div>
@@ -623,7 +639,7 @@
         </form>
       </section>
 
-      <!-- Signed in: personal profile -->
+      <!-- Signed in -->
       <div class="acct-profile hidden" id="account-logged">
         <section class="card acct-card acct-id">
           <div class="acct-avatar" id="pf-avatar">?</div>
@@ -684,30 +700,30 @@
     <!-- Footer -->
     <footer class="footer">
       <button type="button" class="footer-settings-btn" id="btn-settings" title="偏好设置" aria-label="偏好设置">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         <span id="footer-settings-lbl">偏好设置</span>
       </button>
       <div class="footer-right">
         <span class="footer-time tabular" id="footer-time">等待首次同步</span>
         <span class="footer-dot" aria-hidden="true">·</span>
-        <button class="text-btn" id="btn-open-web">查看官网</button>
+        <button type="button" class="text-btn" id="btn-open-web">查看官网</button>
       </div>
     </footer>
 
-    <!-- How the checks work: opened from the (i) button in the IP card -->
+    <!-- Check Rules Sheet -->
     <div class="how-overlay hidden" id="how-overlay" role="dialog" aria-modal="true" aria-labelledby="how-title">
       <div class="how-sheet">
-        <div class="how-grabber" aria-hidden="true"></div>
         <div class="how-head">
           <div class="how-title" id="how-title">检测规则</div>
           <button type="button" class="how-close" id="btn-how-close" aria-label="关闭">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
         <div class="how-body" id="how-body"></div>
         <div class="how-foot"><button type="button" class="primary-btn" id="btn-how-done">知道了</button></div>
       </div>
     </div>
+
     <div class="toast" id="toast">已复制</div>
     <div class="apple-tooltip" id="apple-tooltip" role="tooltip"></div>
   </div>
